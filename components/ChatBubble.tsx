@@ -3,15 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageCircle } from 'lucide-react';
-import { ArrowUpRight } from 'lucide-react';
+import { MessagesSquare, ArrowUpRight, RotateCcw, X } from 'lucide-react';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
 const INITIAL_MESSAGE: Message = {
   role: 'assistant',
   content:
-    'Hey, I\'m Manish\'s portfolio assistant. Ask me about his projects, experience, skills, or hackathon wins.',
+    'Ask me about Manish\'s projects, experience, skills, or hackathon wins.',
 };
 
 const SUGGESTIONS = [
@@ -110,7 +109,7 @@ export default function ChatBubble() {
   return (
     <>
       <button
-        className="chat-launch glass"
+        className="chat-launch"
         onClick={() => setOpen((value) => !value)}
         aria-label={open ? 'Close chat' : 'Ask about Manish'}
         aria-expanded={open}
@@ -124,8 +123,9 @@ export default function ChatBubble() {
           animate={{ rotate: 0, scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 420, damping: 22 }}
         >
-          {open ? '×' : <MessageCircle size={22} strokeWidth={1.7} aria-hidden="true" />}
+          {open ? <X size={22} aria-hidden="true" /> : <MessagesSquare size={21} strokeWidth={1.7} aria-hidden="true" />}
         </motion.span>
+        {!open && <span className="chat-launch-label">Ask about Manish</span>}
       </button>
 
       <AnimatePresence>
@@ -133,7 +133,7 @@ export default function ChatBubble() {
         <motion.section
           key="panel"
           id="portfolio-chat-panel"
-          className="chat-panel glass"
+          className="chat-panel"
           aria-label="Ask about Manish"
           initial={{ opacity: 0, scale: 0.78, y: 28 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -145,10 +145,9 @@ export default function ChatBubble() {
             <div className="chat-avatar" aria-hidden="true">M.</div>
             <div className="chat-heading-copy">
               <strong>Ask about Manish</strong>
-              <p><span className="chat-status-dot" /> Portfolio assistant</p>
             </div>
-            <button className="chat-clear" onClick={clearChat} type="button" aria-label="Clear conversation" title="Clear conversation">↺</button>
-            <button className="chat-close" onClick={() => setOpen(false)} type="button" aria-label="Close chat">×</button>
+            <button className="chat-clear" onClick={clearChat} type="button" aria-label="Clear conversation" title="Clear conversation"><RotateCcw size={15} aria-hidden="true" /></button>
+            <button className="chat-close" onClick={() => setOpen(false)} type="button" aria-label="Close chat"><X size={16} aria-hidden="true" /></button>
           </div>
 
           <div className="chat-messages" aria-live="polite" aria-relevant="additions text" role="log">
@@ -229,7 +228,7 @@ export default function ChatBubble() {
           {messages.length === 1 && (
             <div className="suggestions" aria-label="Suggested questions">
               {SUGGESTIONS.map((suggestion) => (
-                <button key={suggestion} type="button" disabled={busy} onClick={() => void send(suggestion)}>{suggestion}</button>
+                <button key={suggestion} type="button" disabled={busy} onClick={() => void send(suggestion)}>{suggestion}<ArrowUpRight size={14} aria-hidden="true" /></button>
               ))}
             </div>
           )}
@@ -252,7 +251,6 @@ export default function ChatBubble() {
               <button type="submit" disabled={!input.trim()}>Send <span aria-hidden="true"><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span></button>
             )}
           </form>
-          <p className="chat-disclaimer">Answers are based on Manish's portfolio. <a href="mailto:msaimanishreddy123@gmail.com">Contact him directly</a>.</p>
         </motion.section>
       )}
       </AnimatePresence>

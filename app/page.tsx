@@ -1,62 +1,71 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import Glass from '@/components/Glass';
+import LossLandscape from '@/components/LossLandscape';
 import NameReveal from '@/components/NameReveal';
 import FluidText from '@/components/FluidText';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, ScanFace, Workflow, Layers3 } from 'lucide-react';
 
 const projects = [
   {
     name: 'NexCord',
+    artwork: 'nexcord',
     type: 'Agentic AI · Incident management',
-    desc: 'Proposes conflict-resolution plans for event schedules and resources using an observe-analyze-approve-execute-verify-recover workflow. Human approval, audit logs, verification, and recovery are built into the design.',
+    desc: 'Plans a fix for conflicting rooms and schedules, requests human approval, then verifies the change and records an audit trail.',
     stack: 'Python · LangGraph · MCP · PostgreSQL · pgvector',
     href: 'https://github.com/msaimanish/NexCord',
     featured: true,
   },
   {
     name: 'Raid Relay',
+    artwork: 'raid-relay',
     type: 'Agentic AI · Twitch · Interactive experiences',
-    desc: 'Transforms Twitch raids into collaborative, AI-powered quests. Turns incoming viewers into a shared party through raid-aware challenges, helping streamers engage new audiences and make the first 60 seconds of a raid more interactive.',
+    desc: 'Turns a Twitch raid into a quest that travels between channels. Incoming viewers form a party and decide the next move together.',
     stack: 'Python · Twitch API · EventSub · LLM APIs · Agentic AI',
     href: 'https://github.com/msaimanish/raid-relay',
     featured: false,
   },
   {
     name: 'SIFSentinel',
+    artwork: 'sifsentinel',
     type: 'AI · NLP · Safety intelligence',
-    desc: 'Classifies incident, near-miss, and unsafe-condition reports for potential serious-injury and fatality precursors, maps safety rules, prioritizes risk, and retrieves similar historical reports.',
+    desc: 'Reads incident and near-miss reports, flags serious-injury precursors, and retrieves similar cases to help prioritize risk.',
     stack: 'Python · PyTorch · FastAPI · PostgreSQL · pgvector · Next.js · Docker',
     href: 'https://github.com/msaimanish/sifsentinel-final',
     featured: false,
   },
   {
     name: 'ClassSense AI',
+    artwork: 'classsense',
     type: 'Computer vision · Education',
-    desc: 'A classroom attendance and analytics system that recognizes registered students, records attendance, and provides searchable records with Gemini-powered natural-language insights.',
+    desc: 'Recognizes registered students, records classroom attendance, and lets staff query the records in natural language.',
     stack: 'Python · MediaPipe · TensorFlow · Flask · Firestore · Gemini',
     href: 'https://github.com/msaimanish/ClassSense_AI',
     featured: false,
   },
   {
     name: 'SmartSpendAI',
+    artwork: 'smartspend',
     type: 'Machine learning · Personal finance',
-    desc: 'A personal-finance dashboard for logging expenses, exploring category and time-based spending trends, predicting next month\'s spend with linear regression, and flagging unusual expenses.',
+    desc: 'Tracks spending by category, forecasts next month’s expenses, and flags unusual transactions.',
     stack: 'Python · Flask · Firestore · scikit-learn · Chart.js',
     href: 'https://github.com/msaimanish/smartspendai',
     featured: false,
   },
   {
     name: 'Face Recognition Attendance',
+    artwork: 'recognition',
     type: 'Computer vision · Web application',
-    desc: 'A face-recognition attendance app for registering people, verifying identities in real time, logging attendance, and reviewing records through a dashboard with filters and a calendar view.',
+    desc: 'Registers faces, verifies identities in real time, and organizes attendance logs in a searchable calendar.',
     stack: 'Python · Flask · OpenCV · PyTorch · SQLite · Pandas',
     href: 'https://github.com/msaimanish/face_recognition_web_app',
     featured: false,
   },
   {
     name: 'HAVANA 2025 Website',
+    artwork: 'havana',
     type: 'Web development · Event website',
-    desc: 'Built in February 2025, this multi-page event website brings together event details, team and about pages, accommodation and contact information, and downloadable rulebooks with custom visual effects.',
+    desc: 'Brings festival events, venue details, contacts, and downloadable rulebooks together in a multi-page event guide.',
     stack: 'HTML · CSS · JavaScript · 3D and animation effects',
     href: 'https://github.com/msaimanish/HAVANA-Website',
     featured: false,
@@ -64,9 +73,24 @@ const projects = [
 ];
 
 const skills = [
-  ['AI / ML', 'PyTorch', 'TensorFlow', 'scikit-learn', 'XGBoost', 'OpenCV', 'MediaPipe', 'Hugging Face', 'RAG'],
-  ['Agentic AI', 'LangGraph', 'MCP / FastMCP', 'Gemini API', 'Amazon Bedrock'],
-  ['Engineering', 'Python', 'C++', 'JavaScript', 'FastAPI', 'PostgreSQL', 'Docker', 'Kubernetes', 'Linux', 'MLflow'],
+  {
+    group: 'AI / ML',
+    icon: ScanFace,
+    description: 'In ClassSense AI, I use MediaPipe and TensorFlow to recognize students. In SmartSpendAI, scikit-learn turns a history of expenses into a spending forecast.',
+    items: ['PyTorch', 'TensorFlow', 'scikit-learn', 'XGBoost', 'OpenCV', 'MediaPipe', 'Hugging Face', 'RAG'],
+  },
+  {
+    group: 'Agentic AI',
+    icon: Workflow,
+    description: 'In NexCord, I use LangGraph to connect planning, human approval, and verification. MCP gives the agent a way to call the tools it needs along the way.',
+    items: ['LangGraph', 'MCP / FastMCP', 'Gemini API', 'Amazon Bedrock'],
+  },
+  {
+    group: 'Engineering',
+    icon: Layers3,
+    description: 'SIFSentinel brings the pieces together. FastAPI serves the model, PostgreSQL and pgvector store and retrieve incident reports, and Docker packages the application.',
+    items: ['Python', 'C++', 'JavaScript', 'FastAPI', 'PostgreSQL', 'Docker', 'Kubernetes', 'Linux', 'MLflow'],
+  },
 ];
 
 const socialLinks = [
@@ -81,14 +105,17 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <NameReveal />
-        <p className="role-line">
-          AI/ML Engineer <span>·</span> Agentic AI <span>·</span> MLOps
-        </p>
-        <p className="hero-line">
-          <FluidText>{'I build things, break things, learn new things, and occasionally make something cool.'}</FluidText>
-        </p>
-        <div className="scroll-cue">SCROLL TO EXPLORE <span>↓</span></div>
+        <div className="hero-intro">
+          <NameReveal />
+          <p className="hero-line">
+            <FluidText>{'I build things, break things, learn new things, and occasionally make something cool.'}</FluidText>
+          </p>
+          <div className="hero-actions">
+            <a className="primary-action" href="#projects">Explore work <span aria-hidden="true"><ArrowDown size={16} /></span></a>
+            <Link href="/blog" className="writing-action">Read field notes <ArrowUpRight size={15} /></Link>
+          </div>
+        </div>
+        <LossLandscape />
       </section>
 
       <section className="section work-section" id="projects">
@@ -97,23 +124,26 @@ export default function Home() {
           <h2>Things I've been <em>building.</em></h2>
           <p>Ideas become interesting when they leave the notebook.</p>
         </div>
-        <div className="project-grid">
+        <div className="work-gallery">
           {projects.map((project, index) => (
             <Glass
               className={`project-card${project.featured ? ' project-card--featured' : ''}`}
               key={project.name}
             >
-              <div className="project-top">
-                <span>{String(index + 1).padStart(2, '0')}</span>
-                <span className="project-type">{project.type}</span>
+              <div className="project-body">
+                <div className="project-heading">
+                  <Image className="project-symbol" src={`/studies/${project.artwork}.webp`} alt="" width={104} height={104} unoptimized />
+                  <div>
+                    <div className="project-top">{project.featured ? 'Featured' : String(index + 1).padStart(2, '0')} / {project.type}</div>
+                    <h3>{project.name}</h3>
+                  </div>
+                </div>
+                <p>{project.desc}</p>
+                <div className="tech-line">{project.stack}</div>
+                <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
+                  Explore project <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
+                </a>
               </div>
-              {project.featured && <div className="featured-label">FEATURED PROJECT</div>}
-              <h3>{project.name}</h3>
-              <p>{project.desc}</p>
-              <div className="tech-line">{project.stack}</div>
-              <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
-                Explore project <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
-              </a>
             </Glass>
           ))}
         </div>
@@ -201,15 +231,15 @@ export default function Home() {
       </section>
 
       <section className="section toolkit-section" id="toolkit">
-        <div className="section-kicker">04 / TOOLKIT</div>
+        <div className="section-kicker">05 / TOOLKIT</div>
         <div className="section-heading">
           <h2>Tools I reach for.</h2>
-          <p>Always learning. Never collecting tools just to collect them.</p>
         </div>
         <div className="skill-grid">
-          {skills.map(([group, ...items]) => (
+          {skills.map(({group, icon: Icon, description, items}) => (
             <Glass key={group} className="skill-card">
-              <h3>{group}</h3>
+              <div className="skill-heading"><Icon size={20} strokeWidth={1.65} aria-hidden="true" /><h3>{group}</h3></div>
+              <p>{description}</p>
               <div className="chips">
                 {items.map((item) => (
                   <span key={item} className="skill-chip">{item}</span>
@@ -221,7 +251,7 @@ export default function Home() {
       </section>
 
       <section className="section timeline-section" id="milestones">
-        <div className="section-kicker">05 / MILESTONES</div>
+        <div className="section-kicker">06 / MILESTONES</div>
         <div className="timeline">
           <article>
             <span className="timeline-date">SEP 2026</span>
@@ -255,7 +285,7 @@ export default function Home() {
       </section>
 
       <section className="section education" id="education">
-        <div className="section-kicker">06 / CURRENTLY</div>
+        <div className="section-kicker">07 / CURRENTLY</div>
         <Glass className="education-card">
           <div>
             <span className="muted">2024 — EXPECTED APR 2028</span>
@@ -270,7 +300,7 @@ export default function Home() {
       </section>
 
       <section className="section social-links-section" id="elsewhere">
-        <div className="section-kicker">07 / ELSEWHERE</div>
+        <div className="section-kicker">08 / ELSEWHERE</div>
         <div className="section-heading">
           <h2>Find me <em>online.</em></h2>
           <p>Projects, notes, and occasional updates.</p>
@@ -295,7 +325,6 @@ export default function Home() {
 
       <footer className="footer">
         <span>© {new Date().getFullYear()} Sai Manish Reddy M</span>
-        <Link href="/contact">Say hello <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></Link>
       </footer>
     </>
   );

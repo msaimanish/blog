@@ -68,12 +68,16 @@ export default function NameReveal() {
     };
   }, []);
 
+  const firstLine = 'Sai Manish';
+  const surname = NAME.slice(firstLine.length + 1, visibleCharacters);
+  const caret = <i className="name-caret" aria-hidden="true" />;
+
   return (
     <h1 ref={ref} className="name-script name-typing" data-done={done ? 'true' : undefined} aria-label={NAME}>
       <span ref={typedRef} className="name-typed" aria-hidden="true">
-        {NAME.slice(0, visibleCharacters)}
+        <b className="given-name">{firstLine.slice(0, visibleCharacters)}{!surname && !done && caret}</b>
+        <b className="family-name">{surname}{surname && !done && caret}</b>
       </span>
-      {!done && <span className="name-caret" aria-hidden="true" />}
     </h1>
   );
 }

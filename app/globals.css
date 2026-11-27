@@ -1352,23 +1352,21 @@ html[data-theme='dark'] .nav-logo-image {
 
 
 /* Manish portfolio refinement: clean hero, light-touch sections, correct nav sizing. */
+/* Keep a viewport-fixed measurement root across route scroll resets.
+   The nav's layout spring owns both the slide and the row/column morph. */
 .nav-wrap {
-  left: 50%;
-  right: auto;
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  transform: translateX(-50%);
+  top: 16px;
+  inset-inline: 0;
+  width: auto;
+  max-width: none;
+  padding-inline: 16px;
+  align-items: flex-start;
   justify-content: center;
-  transition: left 520ms cubic-bezier(.22,.8,.24,1), transform 520ms cubic-bezier(.22,.8,.24,1), top 520ms cubic-bezier(.22,.8,.24,1);
-}
-.nav-wrap--docked {
-  left: 16px;
-  right: auto;
-  width: max-content;
   transform: none;
-  justify-content: flex-start;
-  padding-left: 0;
+  will-change: auto;
 }
+.nav-wrap--docked { justify-content: flex-start; }
+.nav-wrap:not(.nav-wrap--docked) .nav-glass { margin-top: 8px; }
 .nav-glass {
   display: inline-flex;
   width: max-content;
@@ -1489,8 +1487,6 @@ html[data-theme='dark'] .chat-avatar {
 }
 
 @media (max-width: 600px) {
-  .nav-wrap { max-width: calc(100vw - 20px); }
-  .nav-wrap--docked { left: 10px; }
   .nav-link { padding: 10px 12px; font-size: 12px; }
   .nav-wrap--docked .nav-link { min-width: 72px; padding: 9px 10px; }
   .hero { min-height: 720px; padding-top: 190px; }
@@ -2046,14 +2042,14 @@ html[data-theme='dark'] {
 }
 
 /* ---------- Every glass surface: a highlight that follows the pointer ---------- */
-:is(.project-card, .skill-card, .education-card, .post-card, .empty-post, .contact-note, .email-cta, .social-button, .skill-chip, .timeline article, .contact-item, .nav-glass) {
+:is(.project-card, .skill-card, .education-card, .post-card, .empty-post, .contact-note, .email-cta, .social-button, .skill-chip, .timeline article, .profile-copy, .opensource-entry, .section-heading, .contact-item, .nav-glass) {
   position: relative;
 }
-:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item) {
+:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .profile-copy, .opensource-entry, .section-heading, .contact-item) {
   isolation: isolate;
 }
-:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item)::before,
-:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item)::after {
+:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .profile-copy, .opensource-entry, .section-heading, .contact-item)::before,
+:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .profile-copy, .opensource-entry, .section-heading, .contact-item)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -2061,19 +2057,19 @@ html[data-theme='dark'] {
   border-radius: inherit;
   pointer-events: none;
 }
-:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item)::before {
+:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .profile-copy, .opensource-entry, .section-heading, .contact-item)::before {
   background:
     radial-gradient(260px circle at var(--lg-mx, 50%) var(--lg-my, 0%), var(--lg-spot), transparent 70%),
     linear-gradient(var(--lg-shade), var(--lg-shade));
   opacity: 0;
   transition: opacity 0.45s var(--lg-ease);
 }
-:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item)[data-lg-hot]::before {
+:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .profile-copy, .opensource-entry, .section-heading, .contact-item)[data-lg-hot]::before {
   opacity: 1;
 }
 
 /* ---------- Press ripple, and the sweep of light when a card condenses into view ---------- */
-:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item)::after {
+:is(.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .profile-copy, .opensource-entry, .section-heading, .contact-item)::after {
   background:
     radial-gradient(circle at var(--lg-rx, 50%) var(--lg-ry, 50%), transparent calc(var(--lg-rr) - 44px), var(--lg-wave) calc(var(--lg-rr) - 14px), transparent var(--lg-rr)),
     linear-gradient(105deg, transparent calc(var(--lg-sheen) - 14%), var(--lg-sheenc) var(--lg-sheen), transparent calc(var(--lg-sheen) + 14%));

@@ -12,25 +12,27 @@ const contacts = [
 
 export default function Contact() {
   return (
-    <div className="inner-page">
-      <div className="section-kicker">A GOOD CONVERSATION STARTS SOMEWHERE</div>
-      
-      <h1 className="page-title">
-        Have something<br />
-        <em>in mind?</em>
-      </h1>
-      
-      <p className="page-intro">
-        I'm always happy to talk about machine learning, agentic systems, open-source projects, or an idea you can't stop thinking about.
-      </p>
-      
-      <a className="glass email-cta" href="mailto:msaimanishreddy123@gmail.com">
-        Send me an email{' '}
-        <span>
-          <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
-        </span>
-      </a>
-      
+    <div className="inner-page contact-page">
+      <header className="contact-head">
+        <div className="section-kicker">A GOOD CONVERSATION STARTS SOMEWHERE</div>
+
+        <h1 className="page-title">
+          Have something<br />
+          <em>in mind?</em>
+        </h1>
+
+        <p className="page-intro">
+          I'm always happy to talk about machine learning, agentic systems, open-source projects, or an idea you can't stop thinking about.
+        </p>
+
+        <a className="glass email-cta" href="mailto:msaimanishreddy123@gmail.com">
+          Send me an email{' '}
+          <span>
+            <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
+          </span>
+        </a>
+
+      </header>
       <div className="contact-list">
         {contacts.map(([label, value, href]) => (
           <a 

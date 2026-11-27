@@ -71,12 +71,11 @@ export default function NavSlider() {
   return (
     <motion.header
       className={`nav-wrap${isDocked ? ' nav-wrap--docked' : ''}`}
-      initial={false}
-      animate={{ top: isDocked ? 16 : 24 }}
-      transition={spring}
+      layoutRoot
     >
       <motion.nav
         layout
+        layoutDependency={isDocked}
         className={`nav-glass${isDocked ? ' nav-glass--docked' : ''}${squish ? ' nav-glass--squish' : ''}`}
         aria-label="Main navigation"
         transition={spring}
@@ -101,11 +100,12 @@ export default function NavSlider() {
         ))}
         <motion.div layout key="/resume" className="nav-item nav-item--resume" transition={spring}>
           <a
-            href="/cv_manish.pdf"
-            download
+            href="https://drive.google.com/file/d/1NwHeAfLlHy0C4XLX3pwSqAOSp6fMOiTP/view"
+            target="_blank"
+            rel="noopener noreferrer"
             className="nav-link nav-resume"
-            aria-label="Download resume (PDF)"
-            title="Download resume (PDF)"
+            aria-label="View resume on Google Drive (opens in a new tab)"
+            title="View resume on Google Drive (opens in a new tab)"
           >
             Resume
           </a>

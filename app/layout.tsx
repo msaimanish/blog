@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './folio.css';
 import NavSlider from '@/components/NavSlider';
 import EffectsCanvas from '@/components/EffectsCanvas';
 import ChatBubble from '@/components/ChatBubble';
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Fonts load in parallel with the stylesheet (this replaces the @import that used to sit at the top of globals.css). */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" />
         {/* Apply the saved theme before first paint so dark-mode visitors never see a white flash. */}
         <script
           dangerouslySetInnerHTML={{
@@ -60,8 +61,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <EffectsCanvas />
-        <NavSlider />
-        <ThemeToggle />
+        <div className="site-controls">
+          <NavSlider />
+          <ThemeToggle />
+        </div>
         <main className="site-shell">{children}</main>
         <ChatBubble />
       </body>

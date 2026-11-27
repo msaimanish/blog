@@ -21,19 +21,24 @@ export default function Blog() {
 
   return (
     <div className="inner-page blog-page">
-      <div className="section-kicker">FIELD NOTES / IDEAS IN PROGRESS</div>
-      <h1 className="page-title">Thinking out <em>loud.</em></h1>
-      <p className="page-intro">Notes on machine learning, systems, experiments, and the things I learn while building.</p>
-      <div className="post-list">
-        {posts.length ? posts.map((post) => (
+      <header className="journal-head">
+        <div className="section-kicker">FIELD NOTES / IDEAS IN PROGRESS</div>
+        <h1 className="page-title">Thinking out <em>loud.</em></h1>
+        <p className="page-intro">Notes on machine learning, systems, experiments, and the things I learn while building.</p>
+      </header>
+      <div className="post-list journal-list">
+        {posts.length ? posts.map((post, index) => (
           <Link href={`/blog/${post.slug}`} key={post.slug}>
             <Glass className="post-card">
-              <div className="post-meta"><time dateTime={post.date}>{post.date}</time><span>{post.readingTime} MIN READ</span></div>
-              <h2>{post.title}</h2>
-              <p>{post.summary}</p>
-              <div className="post-bottom">
-                <div className="chips">{post.tags.map((tag) => <span className="skill-chip" key={tag}>{tag}</span>)}</div>
-                <span className="post-arrow" aria-hidden="true"><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
+              <span className="entry-number" aria-hidden="true">{String(posts.length - index).padStart(2, '0')}</span>
+              <div className="entry-copy">
+                <div className="post-meta"><time dateTime={post.date}>{post.date}</time><span>{post.readingTime} MIN READ</span></div>
+                <h2>{post.title}</h2>
+                <p>{post.summary}</p>
+                <div className="post-bottom">
+                  <div className="chips">{post.tags.map((tag) => <span className="skill-chip" key={tag}>{tag}</span>)}</div>
+                  <span className="post-arrow" aria-hidden="true"><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
+                </div>
               </div>
             </Glass>
           </Link>

@@ -10,6 +10,7 @@ type Particle = {
   phase: number;
   speed: number;
   radius: number;
+  tint: number;
   offsetX: number;
   offsetY: number;
   pushVX: number;
@@ -36,7 +37,7 @@ const POINTER_RADIUS = 190;
  *  - cards that condense into view as you scroll to them.
  * Everything is driven by CSS variables (see app/liquid.css). Nothing renders.
  */
-const SURFACE = '.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item';
+const SURFACE = '.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item, .profile-copy, .opensource-entry, .section-heading';
 const MAGNET = '.social-button, .email-cta, .theme-toggle, .chat-launch, .nav-resume';
 const REVEAL = '.project-card, .skill-card, .education-card, .post-card, .empty-post, .contact-note, .email-cta';
 
@@ -253,8 +254,28 @@ export default function EffectsCanvas() {
     let lastPointerMove = -Infinity;
 
     const pointer = { x: -10_000, y: -10_000, previousX: -10_000, previousY: -10_000 };
-    const particleColor = () =>
-      isDark ? 'rgba(225,225,225,0.43)' : 'rgba(54,54,54,0.30)';
+    // Cache the lit spheres once per theme so the animation only blits sprites.
+    function makeSprites() {
+      const colors = isDark ? ['#b39aed', '#7bcebd', '#eeaf95'] : ['#9376c4', '#5caa99', '#d69276'];
+      return colors.map(color => {
+        const sprite = document.createElement('canvas');
+        sprite.width = sprite.height = 32;
+        const ctx = sprite.getContext('2d')!;
+        const light = ctx.createRadialGradient(11, 10, 1, 16, 16, 14);
+        light.addColorStop(0, isDark ? '#fffcf4' : '#fff9eb');
+        light.addColorStop(.36, color);
+        light.addColorStop(.85, color + 'c4');
+        light.addColorStop(1, color + '00');
+        ctx.fillStyle = light;
+        ctx.fillRect(0, 0, 32, 32);
+        return sprite;
+      });
+    }
+    let sprites = makeSprites();
+    const paintParticle = (p: Particle, x: number, y: number) => {
+      const diameter = 2 * p.radius;
+      particlesContext.drawImage(sprites[p.tint], x - p.radius, y - p.radius, diameter, diameter);
+    };
 
     // Natural, non-orbital flow. Particles drift through a smooth changing field.
     const flowAngle = (particle: Particle, time: number) => {
@@ -301,13 +322,10 @@ export default function EffectsCanvas() {
     const drawStaticParticles = () => {
       particlesContext.clearRect(0, 0, width, height);
       cursorContext.clearRect(0, 0, width, height);
-      particlesContext.fillStyle = particleColor();
       const protectedRects = getProtectedRects();
       for (const particle of particles) {
         if (pointIsProtected(particle.x, particle.y, protectedRects)) continue;
-        particlesContext.beginPath();
-        particlesContext.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
-        particlesContext.fill();
+        paintParticle(particle, particle.x, particle.y);
       }
     };
 
@@ -323,19 +341,23 @@ export default function EffectsCanvas() {
       sizeCanvas(cursorCanvas, cursorContext);
 
       if (particles.length === 0) {
-        const areaCount = Math.floor((width * height) / 1550);
-        const count = Math.max(160, Math.min(coarsePointer ? 250 : 520, areaCount));
-        particles = Array.from({ length: count }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          phase: Math.random() * Math.PI * 2,
-          speed: 23 + Math.random() * 25,
-          radius: 2.2 + Math.random() * 1.5,
-          offsetX: 0,
-          offsetY: 0,
-          pushVX: 0,
-          pushVY: 0,
-        }));
+        const areaCount = Math.floor((width * height) / 2800);
+        const count = Math.max(105, Math.min(coarsePointer ? 175 : 340, areaCount));
+        particles = Array.from({ length: count }, () => {
+          const depth = Math.random() ** 2;
+          return {
+            x: Math.random() * width,
+            y: Math.random() * height,
+            phase: Math.random() * Math.PI * 2,
+            speed: 9 + 32 * depth,
+            radius: 1.55 + 4.3 * depth,
+            tint: Math.floor(Math.random() * sprites.length),
+            offsetX: 0,
+            offsetY: 0,
+            pushVX: 0,
+            pushVY: 0,
+          };
+        });
       } else if (previousWidth > 0 && previousHeight > 0) {
         // Keep particle positions instead of randomising the whole field on resize.
         // Mobile browsers can emit resize events when their address bar expands/collapses.
@@ -438,10 +460,7 @@ export default function EffectsCanvas() {
         const renderY = particle.y + particle.offsetY;
         if (pointIsProtected(renderX, renderY, protectedRects)) continue;
 
-        particlesContext.beginPath();
-        particlesContext.arc(renderX, renderY, particle.radius, 0, Math.PI * 2);
-        particlesContext.fillStyle = particleColor();
-        particlesContext.fill();
+        paintParticle(particle, renderX, renderY);
       }
     };
 
@@ -492,6 +511,7 @@ export default function EffectsCanvas() {
 
     const themeObserver = new MutationObserver(() => {
       isDark = document.documentElement.dataset.theme === 'dark';
+      sprites = makeSprites();
       if (reducedMotion) drawStaticParticles();
     });
     themeObserver.observe(document.documentElement, {

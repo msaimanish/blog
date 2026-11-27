@@ -17,7 +17,7 @@ The site uses a minimal monochrome visual system with light/dark themes, restrai
 - **Animated navigation** — the About / Contact / Blog pill uses a spring-animated active indicator. On desktop it can move into a vertical dock while scrolling; on mobile it remains horizontal.
 - **Interactive canvas** — moving particles react to the pointer and settle back into their flow; a short brush/slicing trail follows cursor movement. The canvas uses a shared drawing layer rather than a DOM element per particle.
 - **Animated name** — “Sai Manish Reddy M” types onto the page and has a subtle pointer-responsive depth/tilt treatment.
-- **Portrait branding** — `public/AI_scientist.JPG` is the supplied portrait asset, with `app/icon.jpg` used for the browser-tab icon and the portrait available for the chat assistant avatar.
+- **Portrait branding** — `public/AI_scientist.JPG` is the supplied portrait asset, with `app/icon.png` used for the browser-tab icon and the portrait available for the chat assistant avatar.
 - **Responsive and reduced-motion support** — layouts adapt to small screens and motion is reduced when the browser requests it.
 - **Optional AI portfolio assistant** — a floating chat panel calls NVIDIA's OpenAI-compatible chat-completions endpoint through a Next.js route handler. The API key stays server-side.
 - **Static-first content** — the portfolio and blog do not need a standalone backend, Docker, or database.
@@ -88,7 +88,7 @@ Use a model identifier currently supported by your NVIDIA account and endpoint. 
 - **Contact page:** `app/contact/page.tsx`
 - **Blog content:** `content/blog/`
 - **Portrait asset:** `public/AI_scientist.JPG`
-- **Browser-tab icon:** `app/icon.jpg`
+- **Browser-tab icon:** `app/icon.png`
 
 ## Writing a blog post
 
@@ -181,7 +181,7 @@ Set the production branch to `main` and use feature branches for UI changes so y
 │   ├── blog/                   # Blog index and individual post pages
 │   ├── contact/page.tsx        # Contact page
 │   ├── globals.css             # Global design system and themes
-│   ├── icon.jpg                # Browser-tab icon
+│   ├── icon.png                # Browser-tab icon
 │   ├── layout.tsx              # Root layout and shared components
 │   └── page.tsx                # About / home page
 ├── components/

@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -45,14 +46,21 @@ export default async function BlogPost({ params }: PageProps) {
 
   return (
     <article className="article-page">
-      <Link href="/blog" className="back-link">← All writing</Link>
-      <div className="section-kicker">FIELD NOTES / {post.date}</div>
-      <h1 className="article-title">{post.title}</h1>
-      <p className="article-summary">{post.summary}</p>
-      <div className="chips article-tags">
-        {post.tags.map((tag) => <span className="skill-chip" key={tag}>{tag}</span>)}
+      <Link href="/blog" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> All writing</Link>
+      <header className="reading-head">
+        <div className="section-kicker">FIELD NOTES / {post.date}</div>
+        <h1 className="article-title">{post.title}</h1>
+        <p className="article-summary">{post.summary}</p>
+      </header>
+      <div className="reading-layout">
+        <aside className="reading-details">
+          <span className="reading-time">{post.readingTime} min read</span>
+          <div className="chips article-tags">
+            {post.tags.map((tag) => <span className="skill-chip" key={tag}>{tag}</span>)}
+          </div>
+        </aside>
+        <div className="article-content"><ReactMarkdown>{post.content}</ReactMarkdown></div>
       </div>
-      <div className="article-content"><ReactMarkdown>{post.content}</ReactMarkdown></div>
       <div className="article-end">— <Link href="/contact">Continue the conversation</Link></div>
     </article>
   );
