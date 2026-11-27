@@ -37,7 +37,7 @@ const POINTER_RADIUS = 190;
  *  - cards that condense into view as you scroll to them.
  * Everything is driven by CSS variables (see app/liquid.css). Nothing renders.
  */
-const SURFACE = '.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item, .profile-copy, .opensource-entry, .section-heading';
+const SURFACE = '.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item, .profile-copy, .opensource-entry';
 const MAGNET = '.social-button, .email-cta, .theme-toggle, .chat-launch, .nav-resume';
 const REVEAL = '.project-card, .skill-card, .education-card, .post-card, .empty-post, .contact-note, .email-cta';
 
