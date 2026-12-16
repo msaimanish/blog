@@ -118,6 +118,7 @@ and packet loss. Delivery is not guaranteed. Use official services for
 real emergencies.
 Replay demo: https://ghostnet-rust.vercel.app/replay/
 Source: https://github.com/msaimanish/ghostnet
+Build story: https://www.msaimanish.tech/blog/how-i-built-ghostnet
 
 EXPERIENCE
 

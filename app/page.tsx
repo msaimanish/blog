@@ -36,6 +36,7 @@ const projects = [
     href: 'https://ghostnet-rust.vercel.app/replay/',
     action: 'Replay demo',
     source: 'https://github.com/msaimanish/ghostnet',
+    article: '/blog/how-i-built-ghostnet',
     featured: false,
   },
   {
