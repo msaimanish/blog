@@ -100,7 +100,15 @@ raid: incoming viewers often arrive in an unfamiliar channel without
 context, so the experience turns that arrival into the beginning of
 a collaborative, cross-channel quest.
 
-this is the latest project.
+8. Forceboard
+Manish built Forceboard with Codex to track competitive programming
+practice. It turns Codeforces submissions into a solve heatmap and
+daily goals, recommends unsolved problems, and shows contest schedules
+and interactive 3D data structures. It uses JavaScript, the Codeforces
+API and Vercel Functions. Anyone can enter a public handle without signing in.
+Dashboard: https://forceboard.vercel.app
+Source: https://github.com/msaimanish/forceboard
+Build story: https://www.msaimanish.tech/blog/building-forceboard-with-codex
 
 EXPERIENCE
 

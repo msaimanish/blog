@@ -17,6 +17,17 @@ const projects = [
     featured: true,
   },
   {
+    name: 'Forceboard',
+    artwork: 'forceboard',
+    type: 'Competitive programming · Developer tools',
+    desc: 'Tracks Codeforces solves against daily goals, picks an unsolved problem at your level, and shows upcoming contests.',
+    stack: 'JavaScript · Codeforces API · Vercel Functions',
+    href: 'https://forceboard.vercel.app',
+    source: 'https://github.com/msaimanish/forceboard',
+    article: '/blog/building-forceboard-with-codex',
+    featured: false,
+  },
+  {
     name: 'Raid Relay',
     artwork: 'raid-relay',
     type: 'Agentic AI · Twitch · Interactive experiences',
@@ -140,9 +151,19 @@ export default function Home() {
                 </div>
                 <p>{project.desc}</p>
                 <div className="tech-line">{project.stack}</div>
-                <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
-                  Explore project <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
-                </a>
+                {project.article ? (
+                  <div className="project-links">
+                    <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
+                      Open app <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
+                    </a>
+                    <a href={project.source} target="_blank" rel="noreferrer" className="arrow-link">GitHub</a>
+                    <Link href={project.article} className="arrow-link">Build story</Link>
+                  </div>
+                ) : (
+                  <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
+                    Explore project <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
+                  </a>
+                )}
               </div>
             </Glass>
           ))}

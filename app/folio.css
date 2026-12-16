@@ -91,6 +91,8 @@ html .work-gallery .project-card, html[data-theme='dark'] .work-gallery .project
 .site-shell .project-body h3 { font: 600 clamp(21px,2vw,27px)/1.08 var(--display) !important; letter-spacing: -.045em; margin: 5px 0 0 !important; }
 .project-body p { font-size: 14px; line-height: 1.5; color: var(--quiet); margin: 0; }
 .work-gallery .project-body .tech-line { margin: 9px 0 0; line-height: 1.5; }
+.project-links { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; margin-top: auto; }
+.work-gallery .project-links .arrow-link { gap: 7px; width: auto; margin: 0; }
 .work-gallery .project-body .arrow-link { padding-top: 10px; align-items: center; }
 .project-body .arrow-link span { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid var(--rule); border-radius: 50%; }
 .site-shell .profile-section, .site-shell .experience-section, .site-shell .opensource-section { display: grid; grid-template-columns: .8fr 1.15fr; column-gap: 8%; align-items: start; }
