@@ -28,6 +28,17 @@ const projects = [
     featured: false,
   },
   {
+    name: 'GHOSTNET',
+    artwork: 'ghostnet',
+    type: 'Offline systems · Android',
+    desc: 'A prototype for connectivity drills. Android phones carry encrypted incident reports between disconnected sites and deliver them to a local coordinator.',
+    stack: 'Kotlin · Android · Python · Next.js',
+    href: 'https://ghostnet-rust.vercel.app/replay/',
+    action: 'Replay demo',
+    source: 'https://github.com/msaimanish/ghostnet',
+    featured: false,
+  },
+  {
     name: 'Raid Relay',
     artwork: 'raid-relay',
     type: 'Agentic AI · Twitch · Interactive experiences',
@@ -151,13 +162,13 @@ export default function Home() {
                 </div>
                 <p>{project.desc}</p>
                 <div className="tech-line">{project.stack}</div>
-                {project.article ? (
+                {project.source ? (
                   <div className="project-links">
                     <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
-                      Open app <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
+                      {project.action ?? 'Open app'} <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
                     </a>
                     <a href={project.source} target="_blank" rel="noreferrer" className="arrow-link">GitHub</a>
-                    <Link href={project.article} className="arrow-link">Build story</Link>
+                    {project.article && <Link href={project.article} className="arrow-link">Build story</Link>}
                   </div>
                 ) : (
                   <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">

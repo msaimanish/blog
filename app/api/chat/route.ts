@@ -110,6 +110,15 @@ Dashboard: https://forceboard.vercel.app
 Source: https://github.com/msaimanish/forceboard
 Build story: https://www.msaimanish.tech/blog/building-forceboard-with-codex
 
+9. GHOSTNET
+An offline incident-reporting prototype for connectivity exercises.
+Android phones carry encrypted and signed reports to a local coordinator
+when connectivity returns. The browser demo replays simulated handoffs
+and packet loss. Delivery is not guaranteed. Use official services for
+real emergencies.
+Replay demo: https://ghostnet-rust.vercel.app/replay/
+Source: https://github.com/msaimanish/ghostnet
+
 EXPERIENCE
 
 G-ELECTRA Tech Club, GITAM University
