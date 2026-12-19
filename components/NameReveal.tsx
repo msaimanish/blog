@@ -9,15 +9,17 @@ const START_DELAY_MS = 250;
 
 export default function NameReveal() {
   const reduced = useReducedMotion();
-  const [typed, setTyped] = useState(0);
-  const visibleCharacters = reduced ? NAME.length : typed;
+  const [visibleCharacters, setTyped] = useState(0);
   const ref = useRef<HTMLHeadingElement>(null);
   const typedRef = useRef<HTMLSpanElement>(null);
   const done = visibleCharacters >= NAME.length;
 
-  // Typing effect (unchanged behaviour).
+  // Keep the server and first client render identical before applying motion preferences.
   useEffect(() => {
-    if (reduced) return;
+    if (reduced) {
+      setTyped(NAME.length);
+      return;
+    }
 
     let count = 0;
     let typeTimer: number | undefined;

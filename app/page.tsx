@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import Glass from '@/components/Glass';
-import LossLandscape from '@/components/LossLandscape';
+import MarketCortex from '@/components/MarketCortex';
 import NameReveal from '@/components/NameReveal';
 import FluidText from '@/components/FluidText';
 import { ArrowDown, ArrowUpRight, ScanFace, Workflow, Layers3 } from 'lucide-react';
@@ -42,7 +42,7 @@ export default function Home() {
             <Link href="/blog" className="writing-action">Read field notes <ArrowUpRight size={15} /></Link>
           </div>
         </div>
-        <LossLandscape />
+        <MarketCortex />
       </section>
 
       <section className="section work-section" id="projects">
