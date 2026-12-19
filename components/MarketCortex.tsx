@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Maximize, Minimize, Pause, Play, Rotate3d, Zap } from 'lucide-react';
+import { Maximize, Minimize, Pause, Play, Rotate3d, SlidersHorizontal, Zap } from 'lucide-react';
 import { createScene, scenePointer } from './market/render';
 
 export default function MarketCortex() {
@@ -11,7 +11,18 @@ export default function MarketCortex() {
   const [volatility, setVolatility] = useState(40);
   const [playing, setPlaying] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   const [canExpand, setCanExpand] = useState(false);
+
+  useEffect(() => {
+    if (!settings) return;
+    function dismiss(e: PointerEvent) {
+      if (!figure.current?.contains(e.target as Node)) setSettings(false);
+    }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [settings]);
 
   useEffect(() => {
     const ctx = surface.current?.getContext('2d');
@@ -21,6 +32,13 @@ export default function MarketCortex() {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let running = !motion.matches, visible = false, last = 0, frame = 0;
     let spin = 0;
+    function setTheme() {
+      view.dark = document.documentElement.dataset.theme === 'dark';
+      draw(0);
+    }
+    const theme = new MutationObserver(setTheme);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    setTheme();
     let drag: { id: number; x: number; y: number; time: number; moved: boolean } | null = null;
 
     function tick(now: number) {
@@ -30,6 +48,8 @@ export default function MarketCortex() {
         const dt = last ? Math.min(.08, (now - last) / 1000) : 0;
         if (!drag) {
           view.yaw += spin * dt;
+          const target = motion.matches || document.fullscreenElement ? 0 : Math.min(1, Math.max(0, scrollY / innerHeight));
+          view.scroll += (target - view.scroll) * (1 - Math.exp(-8 * dt));
           spin *= Math.exp(-5 * dt);
         }
         draw(dt);
@@ -53,6 +73,7 @@ export default function MarketCortex() {
     resetMotion();
     function trigger(at?: {x: number; y: number}) {
       shock(at);
+      window.dispatchEvent(new Event('market-shock'));
       // Show one still of the ripple when motion is disabled.
       draw(running ? 0 : .24);
     }
@@ -130,6 +151,7 @@ export default function MarketCortex() {
     return () => {
       controls.current = null;
       listeners.abort();
+      theme.disconnect();
       resize.disconnect();
       intersection.disconnect();
       cancelAnimationFrame(frame);
@@ -137,10 +159,22 @@ export default function MarketCortex() {
   }, []);
 
   return (
-    <figure ref={figure} className="market">
+    <figure ref={figure} className="market" aria-label="Market Cortex"
+      onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setSettings(false); }}
+      onKeyDown={e => {
+        if (settings && e.key === 'Escape') {
+          setSettings(false);
+          toggle.current?.focus();
+        }
+      }}>
+      <canvas ref={surface} tabIndex={0} onPointerDown={() => setSettings(false)}
+        aria-label="3D neural network with simulated market candles. Drag or use arrow keys to rotate. Tap or press Enter for a shock. Space pauses or plays." />
       <figcaption>
-        <strong>Market Cortex</strong>
-        <span className="market-status">{playing ? 'Simulation' : 'Paused'}</span>
+        <span className="market-hint"><Rotate3d size={15} /> Drag to rotate · Tap to shock</span>
+        <button ref={toggle} type="button" aria-label="Market Cortex settings" title="Market Cortex settings"
+          aria-expanded={settings} aria-controls="market-settings" onClick={() => setSettings(!settings)}>
+          <SlidersHorizontal size={15} />
+        </button>
         <button type="button" aria-label={playing ? 'Pause simulation' : 'Play simulation'}
           onClick={() => controls.current?.play(!playing)}>
           {playing ? <Pause size={16} /> : <Play size={16} />}
@@ -149,25 +183,22 @@ export default function MarketCortex() {
           onClick={() => fullscreen ? document.exitFullscreen() : figure.current?.requestFullscreen()}>
           {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
         </button>}
+        <div id="market-settings" className="market-controls" hidden={!settings && !fullscreen}>
+          <div className="market-title">Market Cortex <span>{playing ? 'Simulation' : 'Paused'}</span></div>
+          <label>
+            Volatility
+            <input type="range" value={volatility} aria-valuetext={volatility + '%'}
+              onChange={e => {
+                setVolatility(e.target.valueAsNumber);
+                controls.current?.adjust(e.target.valueAsNumber);
+              }} />
+            <span aria-hidden="true">{volatility}%</span>
+          </label>
+          <button type="button" onClick={() => controls.current?.shock()}>
+            <Zap size={15} /> Market shock
+          </button>
+        </div>
       </figcaption>
-      <canvas ref={surface} tabIndex={0}
-        aria-label="3D neural network with simulated market candles. Drag or use arrow keys to rotate. Tap or press Enter for a shock. Space pauses or plays." />
-      <div className="market-hint"><Rotate3d size={14} /> Drag to rotate · Tap to shock</div>
-      <div className="market-controls">
-        <label>
-          Volatility
-          <input type="range" value={volatility} aria-valuetext={volatility + '%'}
-            style={{backgroundSize: volatility + '% 4px'}}
-            onChange={e => {
-              setVolatility(e.target.valueAsNumber);
-              controls.current?.adjust(e.target.valueAsNumber);
-            }} />
-          <span aria-hidden="true">{volatility}%</span>
-        </label>
-        <button type="button" onClick={() => controls.current?.shock()}>
-          <Zap size={15} /> Market shock
-        </button>
-      </div>
     </figure>
   );
 }

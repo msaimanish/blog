@@ -1,259 +1,353 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { AnimatePresence, motion } from 'framer-motion';
-import { MessagesSquare, ArrowUpRight, RotateCcw, X } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowDown, ArrowUp, ArrowUpRight, Boxes, Check, ChevronDown, Copy, Mail, Plus, RotateCcw,
+  Sparkles, Square, Trophy, X, Zap,
+} from 'lucide-react';
+import { CHAT_LIMIT, HISTORY_LIMIT, questions } from '@/lib/chat';
+import ChatBot from './ChatBot';
 
-type Message = { role: 'user' | 'assistant'; content: string };
-
-const INITIAL_MESSAGE: Message = {
-  role: 'assistant',
-  content:
-    'Ask me about Manish\'s projects, experience, skills, or hackathon wins.',
+type Turn = {
+  question: string;
+  answer?: string;
+  status: 'pending' | 'answered' | 'failed' | 'stopped';
 };
 
-const SUGGESTIONS = [
-  'What has Manish built?',
-  'Which hackathons has he won?',
-  'What is his latest project?',
+const starters = [
+  { question: questions.projects, Icon: Boxes },
+  { question: questions.latest, Icon: Zap },
+  { question: questions.awards, Icon: Trophy },
 ];
 
+function Welcome({ ask }: { ask: (question: string) => void }) {
+  return (
+    <div className="chat-welcome"
+      onPointerMove={event => {
+        if (event.pointerType !== 'mouse') return;
+        const welcome = event.currentTarget;
+        const rect = welcome.getBoundingClientRect();
+        welcome.style.setProperty('--look-x', `${(event.clientX - rect.left) / rect.width * 8 - 4}px`);
+        welcome.style.setProperty('--look-y', `${Math.min(3, (event.clientY - rect.top - 50) / 35)}px`);
+      }}
+      onPointerLeave={event => {
+        event.currentTarget.style.removeProperty('--look-x');
+        event.currentTarget.style.removeProperty('--look-y');
+      }}
+    >
+      <div className="bot-sky" aria-hidden="true">
+        <div className="bot-orbit" />
+        <ChatBot />
+        <Sparkles size={18} /><Sparkles size={13} />
+      </div>
+      <h2>Ask about Manish</h2>
+      <p>Explore his projects, skills and experience.</p>
+      <div className="chat-starters">
+        {starters.map(({ question, Icon }) => (
+          <button key={question} type="button" onClick={() => ask(question)}>
+            <Icon size={18} aria-hidden="true" />
+            {question}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const Reply = memo(function Reply({ text }: { text: string }) {
+  const [copyState, setCopyState] = useState('Copy');
+  useEffect(() => {
+    if (copyState === 'Copy') return;
+    const timer = window.setTimeout(() => setCopyState('Copy'), 2200);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyState('Copied');
+    } catch {
+      setCopyState('Select text to copy');
+    }
+  }
+
+  return (
+    <div className="chat-response">
+      <div className="chat-markdown">
+        <ReactMarkdown
+          skipHtml
+          components={{
+            a: ({ href, children }) => (
+              <a href={href} target={href?.startsWith('mailto:') ? undefined : '_blank'} rel="noreferrer">{children}</a>
+            ),
+            img: () => null,
+          }}
+        >{text}</ReactMarkdown>
+      </div>
+      <button className="chat-copy" type="button" onClick={copy} aria-live="polite">
+        {copyState === 'Copied' ? <Check size={13} /> : <Copy size={13} />} {copyState}
+      </button>
+    </div>
+  );
+});
+
 export default function ChatBubble() {
+  const reduced = useReducedMotion();
+  const [rolled, setRolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState<Turn>();
+  const [more, setMore] = useState(false);
   const [input, setInput] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE]);
-  const [error, setError] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const dock = useRef<HTMLDivElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const history = useRef<HTMLDivElement>(null);
+  const request = useRef<AbortController | null>(null);
+  const last = turns.at(-1);
+  const busy = last?.status === 'pending';
+  const unread = !open && seen !== last && (last?.status === 'answered' || last?.status === 'failed');
 
   useEffect(() => {
-    if (!open) return;
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [open, messages, busy]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        abortRef.current?.abort();
-        setBusy(false);
-        setOpen(false);
-      }
+    // The launcher only unrolls at the top, including Safari's elastic overscroll.
+    const syncLauncher = () => setRolled(window.scrollY > 0);
+    syncLauncher();
+    window.addEventListener('scroll', syncLauncher, { passive: true });
+    window.addEventListener('pageshow', syncLauncher);
+    return () => {
+      window.removeEventListener('scroll', syncLauncher);
+      window.removeEventListener('pageshow', syncLauncher);
+      request.current?.abort();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  function minimize() {
+    setOpen(false);
+    requestAnimationFrame(() => launcher.current?.focus({ preventScroll: true }));
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    if (window.matchMedia('(pointer: fine)').matches) composer.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') minimize();
+    };
+    const outside = (e: PointerEvent) => {
+      if (!dock.current?.contains(e.target as Node)) setOpen(false);
+    };
+    // Keep the composer above the mobile keyboard, including iOS viewport panning.
+    const viewport = window.visualViewport;
+    const style = dock.current?.style;
+    function fit() {
+      if (!viewport || viewport.scale !== 1) return;
+      style?.setProperty('--chat-height', viewport.height + 'px');
+      style?.setProperty('--keyboard', Math.max(0, innerHeight - viewport.offsetTop - viewport.height) + 'px');
+    }
+    fit();
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', outside);
+    return () => {
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
+      style?.removeProperty('--chat-height');
+      style?.removeProperty('--keyboard');
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', outside);
+    };
   }, [open]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => {
+    if (open) setSeen(last);
+  }, [open, last]);
 
-  const send = useCallback(async (rawText = input) => {
-    const text = rawText.trim();
-    if (!text || busy) return;
+  useEffect(() => {
+    const box = history.current;
+    if (!open || !box) return;
+    // Keep the beginning of long answers visible without scrolling the page.
+    box.scrollTop = box.querySelector<HTMLElement>('.chat-turn:last-child')?.offsetTop ?? 0;
+    const measure = () => setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 24);
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    if (box.firstElementChild) observer.observe(box.firstElementChild);
+    box.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      box.removeEventListener('scroll', measure);
+    };
+  }, [open, last]);
 
-    const conversation = [...messages, { role: 'user' as const, content: text }];
-    setMessages(conversation);
+  useEffect(() => {
+    const field = composer.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = field.scrollHeight + 'px';
+  }, [input, open]);
+
+  function stop() {
+    request.current?.abort();
+    request.current = null;
+    setTurns(previous => previous.map(t => t.status === 'pending' ? { ...t, status: 'stopped' } : t));
+  }
+
+  function reset() {
+    request.current?.abort();
+    request.current = null;
+    setTurns([]);
     setInput('');
-    setError('');
-    setBusy(true);
+    composer.current?.focus({ preventScroll: true });
+  }
+
+  async function ask(raw: string, retry = false) {
+    const question = raw.trim();
+    if (!question || request.current) return;
+    const previous = retry ? turns.slice(0, -1) : turns;
     const controller = new AbortController();
-    abortRef.current = controller;
+    request.current = controller;
+    if (window.matchMedia('(pointer: fine)').matches) composer.current?.focus({ preventScroll: true });
+    setTurns([...previous, { question, status: 'pending' }]);
+
+    // Never feed network errors or canceled requests to the model as conversation.
+    const messages = previous.filter(t => t.answer).slice(-Math.floor(HISTORY_LIMIT / 2))
+      .flatMap(t => [{ role: 'user', content: t.question }, { role: 'assistant', content: t.answer }]);
+    messages.push({ role: 'user', content: question });
 
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: conversation.slice(-9) }),
+        body: JSON.stringify({ messages }),
         signal: controller.signal,
       });
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        const message = typeof data.message === 'string'
-          ? data.message
-          : 'Chat is temporarily unavailable. Please try again or email Manish.';
-        setMessages([...conversation, { role: 'assistant', content: message }]);
-        if (response.status !== 503) setError('The assistant could not complete that request.');
-        return;
-      }
-
-      setMessages([...conversation, {
-        role: 'assistant',
-        content: typeof data.message === 'string'
-          ? data.message
-          : 'I don’t have an answer for that yet.',
-      }]);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setMessages([...conversation, {
-        role: 'assistant',
-        content: 'I can\'t reach the assistant right now. Please try again, or email Manish at msaimanishreddy123@gmail.com.',
-      }]);
-      setError('Connection problem. Check your connection and try again.');
+      if (!response.ok) throw new Error('Chat unavailable');
+      const { message } = await response.json();
+      if (typeof message !== 'string' || !message.trim()) throw new Error('Empty reply');
+      if (!controller.signal.aborted) setTurns([...previous, { question, status: 'answered', answer: message }]);
+    } catch {
+      if (!controller.signal.aborted) setTurns([...previous, { question, status: 'failed' }]);
     } finally {
-      if (abortRef.current === controller) abortRef.current = null;
-      setBusy(false);
+      if (request.current === controller) request.current = null;
     }
-  }, [busy, input, messages]);
-
-  function clearChat() {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    setBusy(false);
-    setError('');
-    setInput('');
-    setMessages([INITIAL_MESSAGE]);
   }
 
   return (
-    <>
+    <div ref={dock} className="chat-dock" data-open={open}>
       <button
+        ref={launcher}
         className="chat-launch"
-        onClick={() => setOpen((value) => !value)}
-        aria-label={open ? 'Close chat' : 'Ask about Manish'}
+        data-rolled={rolled || open}
+        data-busy={busy}
+        data-unread={unread}
+        onClick={() => setOpen(value => !value)}
+        aria-label={open ? 'Minimize chat' : unread ? 'Ask about Manish, new reply' : 'Ask about Manish'}
         aria-expanded={open}
-        aria-controls="portfolio-chat-panel"
+        aria-controls={open ? 'portfolio-chat-panel' : undefined}
         type="button"
       >
-        <motion.span
-          key={open ? 'close' : 'open'}
-          className="chat-launch-icon"
-          initial={{ rotate: open ? -80 : 80, scale: 0.4, opacity: 0 }}
-          animate={{ rotate: 0, scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-        >
-          {open ? <X size={22} aria-hidden="true" /> : <MessagesSquare size={21} strokeWidth={1.7} aria-hidden="true" />}
-        </motion.span>
-        {!open && <span className="chat-launch-label">Ask about Manish</span>}
+        <span className="chat-orb" aria-hidden="true"><ChatBot /><ChevronDown size={22} /></span>
+        <span className="chat-label" aria-hidden="true">{unread ? 'View new reply' : 'Ask about Manish'}</span>
+        {unread && <span className="chat-badge" />}
       </button>
 
       <AnimatePresence>
-      {open && (
-        <motion.section
-          key="panel"
-          id="portfolio-chat-panel"
-          className="chat-panel"
-          aria-label="Ask about Manish"
-          initial={{ opacity: 0, scale: 0.78, y: 28 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.88, y: 18 }}
-          transition={{ type: 'spring', stiffness: 360, damping: 27, mass: 0.9 }}
-          style={{ transformOrigin: 'bottom right' }}
-        >
-          <div className="chat-head">
-            <div className="chat-avatar" aria-hidden="true">M.</div>
-            <div className="chat-heading-copy">
-              <strong>Ask about Manish</strong>
+        {open && (
+          <motion.section
+            key="panel"
+            id="portfolio-chat-panel"
+            className="chat-panel"
+            aria-label="Ask about Manish"
+            role="dialog"
+            initial={{ opacity: 0, scale: .84, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: .92, y: 12, transition: { duration: reduced ? 0 : .16 } }}
+            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 395, damping: 30 }}
+          >
+            <div className="chat-toolbar">
+              {last ? <ChatBot /> : <Sparkles size={17} aria-hidden="true" />}
+              <strong>{last ? 'Ask about Manish' : 'Portfolio AI'}</strong>
+              {last && <button type="button" onClick={reset} aria-label="New chat" title="New chat"><Plus size={18} /></button>}
+              <button type="button" onClick={minimize} aria-label="Close chat" title="Minimize"><X size={18} /></button>
             </div>
-            <button className="chat-clear" onClick={clearChat} type="button" aria-label="Clear conversation" title="Clear conversation"><RotateCcw size={15} aria-hidden="true" /></button>
-            <button className="chat-close" onClick={() => setOpen(false)} type="button" aria-label="Close chat"><X size={16} aria-hidden="true" /></button>
-          </div>
 
-          <div className="chat-messages" aria-live="polite" aria-relevant="additions text" role="log">
-            {messages.map((message, index) => (
-              <div key={`${index}-${message.role}`} className={`chat-message ${message.role}`}>
-                {message.role === 'assistant' ? (
-                  <div className="chat-markdown">
-                    <ReactMarkdown
-                      components={{
-                        p: ({ children }) => (
-                          <p style={{ margin: '0.25rem 0 0.65rem', lineHeight: 1.65 }}>{children}</p>
-                        ),
-                        h1: ({ children }) => (
-                          <h1 style={{ fontSize: '1.2rem', lineHeight: 1.3, fontWeight: 700, margin: '0.5rem 0 0.6rem' }}>{children}</h1>
-                        ),
-                        h2: ({ children }) => (
-                          <h2 style={{ fontSize: '1.1rem', lineHeight: 1.35, fontWeight: 700, margin: '0.65rem 0 0.4rem' }}>{children}</h2>
-                        ),
-                        h3: ({ children }) => (
-                          <h3 style={{ fontSize: '1rem', lineHeight: 1.4, fontWeight: 650, margin: '0.6rem 0 0.35rem' }}>{children}</h3>
-                        ),
-                        ul: ({ children }) => (
-                          <ul style={{ margin: '0.25rem 0 0.7rem', paddingLeft: '1.35rem', display: 'grid', gap: '0.25rem', listStyle: 'disc' }}>{children}</ul>
-                        ),
-                        ol: ({ children }) => (
-                          <ol style={{ margin: '0.25rem 0 0.7rem', paddingLeft: '1.35rem', display: 'grid', gap: '0.25rem', listStyle: 'decimal' }}>{children}</ol>
-                        ),
-                        li: ({ children }) => (
-                          <li style={{ paddingLeft: '0.1rem', lineHeight: 1.6 }}>{children}</li>
-                        ),
-                        a: ({ href, children }) => (
-                          <a href={href} target="_blank" rel="noreferrer" style={{ color: 'var(--fg)', textDecoration: 'underline', textUnderlineOffset: 3, overflowWrap: 'anywhere' }}>{children}</a>
-                        ),
-                        strong: ({ children }) => (
-                          <strong style={{ fontWeight: 750 }}>{children}</strong>
-                        ),
-                        blockquote: ({ children }) => (
-                          <blockquote style={{ margin: '0.5rem 0', paddingLeft: '0.75rem', borderLeft: '2px solid var(--line)', opacity: 0.9 }}>{children}</blockquote>
-                        ),
-                        code: ({ children, className }) => (
-                          <code
-                            className={className}
-                            style={{
-                              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                              fontSize: '0.9em',
-                              background: className ? 'transparent' : 'rgba(127,127,127,0.14)',
-                              border: className ? 0 : '1px solid rgba(127,127,127,0.14)',
-                              borderRadius: 4,
-                              padding: className ? 0 : '0.08rem 0.28rem',
-                              overflowWrap: 'anywhere',
-                            }}
-                          >{children}</code>
-                        ),
-                        pre: ({ children }) => (
-                          <pre style={{ margin: '0.4rem 0 0.75rem', padding: '0.7rem', maxWidth: '100%', overflowX: 'auto', borderRadius: 8, border: '1px solid var(--line)', background: 'rgba(127,127,127,0.1)', lineHeight: 1.5 }}>
-                            {children}
-                          </pre>
-                        ),
-                        hr: () => <hr style={{ margin: '0.65rem 0', border: 0, borderTop: '1px solid var(--line)' }} />,
-                      }}
-                    >
-                      {message.content}
-                    </ReactMarkdown>
+            <div className="chat-body">
+              <div className="chat-content" ref={history}>
+                {!last ? <Welcome ask={ask} /> : (
+                  <div className="chat-log" role="log" aria-label="Conversation" aria-live="polite">
+                    {turns.map(({ question, status, answer }, i) => (
+                      <div className="chat-turn" key={i}>
+                        <div className="chat-question">{question}</div>
+                        {answer && <Reply text={answer} />}
+                        {status === 'pending' && (
+                          <div className="chat-wait"><i /><i /><i /><span className="sr-only">Thinking…</span></div>
+                        )}
+                        {(status === 'stopped' || status === 'failed') && (
+                          <div className="chat-retry">
+                            {status === 'stopped' ? 'Reply stopped.' : 'I couldn’t reach the assistant.'}
+                            {i === turns.length - 1 && (
+                              <button type="button" onClick={() => ask(question, true)}><RotateCcw size={14} /> Try again</button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                ) : (
-                  message.content
                 )}
               </div>
-            ))}
-            {busy && (
-              <div className="chat-message assistant chat-thinking">
-                <span /> <span /> <span /><span className="sr-only">Thinking…</span>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
 
-          {messages.length === 1 && (
-            <div className="suggestions" aria-label="Suggested questions">
-              {SUGGESTIONS.map((suggestion) => (
-                <button key={suggestion} type="button" disabled={busy} onClick={() => void send(suggestion)}>{suggestion}<ArrowUpRight size={14} aria-hidden="true" /></button>
-              ))}
+              {more && last && (
+                <button
+                  className="chat-down"
+                  type="button"
+                  aria-label="Scroll to latest reply"
+                  onClick={() => {
+                    const box = history.current;
+                    if (box) box.scrollTo({ top: box.scrollHeight, behavior: reduced ? 'instant' : 'smooth' });
+                  }}
+                >
+                  <ArrowDown size={16} />
+                </button>
+              )}
             </div>
-          )}
-
-          {error && <p className="chat-error" role="status">{error}</p>}
-
-          <form className="chat-input" onSubmit={(event) => { event.preventDefault(); void send(); }}>
-            <input
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask a question…"
-              maxLength={500}
-              aria-label="Your question"
-              autoComplete="off"
-              disabled={busy}
-            />
-            {busy ? (
-              <button type="button" className="chat-stop" onClick={() => abortRef.current?.abort()}>Stop</button>
-            ) : (
-              <button type="submit" disabled={!input.trim()}>Send <span aria-hidden="true"><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span></button>
-            )}
-          </form>
-        </motion.section>
-      )}
+            <form className="chat-compose" onSubmit={e => {
+              e.preventDefault();
+              if (!input.trim() || request.current) return;
+              void ask(input);
+              setInput('');
+            }}>
+              <textarea
+                ref={composer}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                rows={1}
+                placeholder={last ? 'Ask a follow-up…' : 'Ask a question…'}
+                maxLength={CHAT_LIMIT}
+                aria-label="Your question"
+                autoComplete="off"
+                enterKeyHint="send"
+              />
+              {busy ? (
+                <button key="stop" type="button" onClick={stop} aria-label="Stop response" title="Stop response"><Square size={14} fill="currentColor" /></button>
+              ) : (
+                <button key="send" type="submit" disabled={!input.trim()} aria-label="Send" title="Send"><ArrowUp size={19} /></button>
+              )}
+            </form>
+            <div className="chat-foot">
+              <span>{input.length > CHAT_LIMIT - 80 ? `${input.length} / ${CHAT_LIMIT}` : 'AI can make mistakes.'}</span>
+              <a href="mailto:msaimanishreddy123@gmail.com"><Mail size={13} /> Email Manish</a>
+            </div>
+          </motion.section>
+        )}
       </AnimatePresence>
-    </>
+    </div>
   );
 }

@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import Glass from '@/components/Glass';
+import PortfolioObjects from '@/components/PortfolioObjects';
 import MarketCortex from '@/components/MarketCortex';
+import LocalTime from '@/components/LocalTime';
 import NameReveal from '@/components/NameReveal';
 import FluidText from '@/components/FluidText';
 import { ArrowDown, ArrowUpRight, ScanFace, Workflow, Layers3 } from 'lucide-react';
@@ -28,6 +30,19 @@ const skills = [
   },
 ];
 
+// The contour behind each miniature echoes the strands under the hero.
+function Contours({ index }: { index: number }) {
+  const bend = 20 + (index * 17) % 50;
+  const lines = Array.from({ length: 18 }, (_, i) =>
+    `M${i * 5} -10 C${bend + i * 8} 70 ${65 + i * 3} ${150 - i * 8} 230 ${165 - i * 6}`
+  );
+  return (
+    <svg className="contours" viewBox="0 0 210 180" fill="none" stroke="currentColor" aria-hidden="true">
+      <path d={lines.join(' ')} />
+    </svg>
+  );
+}
+
 export default function Home() {
   return (
     <>
@@ -43,6 +58,8 @@ export default function Home() {
           </div>
         </div>
         <MarketCortex />
+        <LocalTime />
+        <canvas className="hero-wave" aria-hidden="true" />
       </section>
 
       <section className="section work-section" id="projects">
@@ -51,6 +68,7 @@ export default function Home() {
           <h2>Things I've been <em>building.</em></h2>
           <p>Ideas become interesting when they leave the notebook.</p>
         </div>
+        <PortfolioObjects />
         <div className="work-gallery">
           {projects.map((project, index) => (
             <Glass
@@ -58,28 +76,26 @@ export default function Home() {
               key={project.name}
             >
               <div className="project-body">
+                <Contours index={index} />
                 <div className="project-heading">
-                  <Image className="project-symbol" src={`/studies/${project.artwork}.webp`} alt="" width={104} height={104} unoptimized />
+                  <div className="project-object" aria-hidden="true">
+                    <Image className="project-symbol" src={`/studies/${project.artwork}.webp`} alt="" width={104} height={104} unoptimized />
+                    <canvas data-model={project.artwork} />
+                  </div>
                   <div>
-                    <div className="project-top">{project.featured ? 'Featured' : String(index + 1).padStart(2, '0')} / {project.type}</div>
+                    <div className="project-top"><b>{project.featured ? 'Featured' : String(index + 1).padStart(2, '0')}</b> / {project.type}</div>
                     <h3>{project.name}</h3>
                   </div>
                 </div>
                 <p>{project.desc}</p>
                 <div className="tech-line">{project.stack}</div>
-                {project.source ? (
-                  <div className="project-links">
-                    <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
-                      {project.action ?? 'Open app'} <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
-                    </a>
-                    <a href={project.source} target="_blank" rel="noreferrer" className="arrow-link">{project.sourceLabel ?? 'GitHub'}</a>
-                    {project.article && <Link href={project.article} className="arrow-link">Build story</Link>}
-                  </div>
-                ) : (
+                <div className="project-links">
                   <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
-                    Explore project <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
+                    {project.action ?? (project.source ? 'Open app' : 'Explore project')} <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
                   </a>
-                )}
+                  {project.source && <a href={project.source} target="_blank" rel="noreferrer" className="arrow-link">{project.sourceLabel ?? 'GitHub'}</a>}
+                  {project.article && <Link href={project.article} className="arrow-link">Build story</Link>}
+                </div>
               </div>
             </Glass>
           ))}
@@ -93,13 +109,13 @@ export default function Home() {
         </div>
         <div className="profile-copy">
           <p>
-            I'm a Computer Science undergraduate at GITAM University, Hyderabad, interested in building intelligent systems that bring machine learning, software engineering, and infrastructure together.
+            I'm a Computer Science undergraduate at GITAM University, Hyderabad, interested in <mark>building intelligent systems</mark> that bring machine learning, software engineering, and infrastructure together.
           </p>
           <p>
-            I like understanding how things work—from model behavior and semantic search to the systems that keep an application reliable in production. My work spans AI-powered safety intelligence, agentic workflows, NLP, and computer vision. I enjoy building end-to-end: models, APIs, dashboards, and deployment.
+            I like understanding how things work—from model behavior and semantic search to the systems that keep an application reliable in production. My work spans AI-powered safety intelligence, agentic workflows, NLP, and computer vision. I enjoy <mark>building end-to-end</mark>: models, APIs, dashboards, and deployment.
           </p>
           <p>
-            Before GITAM, I studied Mathematical &amp; Physical Sciences at the University of Toronto, where I made the Dean's List in 2023.
+            Before GITAM, I studied Mathematical &amp; Physical Sciences at the University of Toronto, where I made the <mark>Dean's List</mark> in 2023.
           </p>
         </div>
       </section>
@@ -170,7 +186,7 @@ export default function Home() {
       <section className="section toolkit-section" id="toolkit">
         <div className="section-kicker">05 / TOOLKIT</div>
         <div className="section-heading">
-          <h2>Tools I reach for.</h2>
+          <h2>Tools I <em>reach for.</em></h2>
         </div>
         <div className="skill-grid">
           {skills.map(({group, icon: Icon, description, items}) => (
@@ -261,7 +277,7 @@ export default function Home() {
       </section>
 
       <footer className="footer">
-        <span>© {new Date().getFullYear()} Sai Manish Reddy M</span>
+        <span>© {new Date().getFullYear()} Manish</span>
       </footer>
     </>
   );

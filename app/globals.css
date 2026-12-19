@@ -68,14 +68,6 @@ body::before {
   box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.07);
 }
 
-.name-script {
-  color: #111111;
-}
-
-.name-script.revealed span {
-  text-shadow: 0 0 36px rgba(0, 0, 0, 0.08);
-}
-
 .role-line {
   color: #444444;
 }
@@ -195,118 +187,6 @@ body::before {
   background: #f5f5f5;
   border-color: #e3e3e3;
 }
-
-.chat-launch {
-  color: #111111;
-  border-color: rgba(17, 17, 17, 0.15);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(232, 232, 232, 0.85));
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.98), 0 9px 28px rgba(0, 0, 0, 0.12);
-}
-
-.chat-panel {
-  color: #111111;
-  background: rgba(255, 255, 255, 0.96);
-  border-color: rgba(17, 17, 17, 0.12);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.98), 0 22px 70px rgba(0, 0, 0, 0.16);
-  backdrop-filter: blur(28px) saturate(110%);
-  -webkit-backdrop-filter: blur(28px) saturate(110%);
-}
-
-.chat-head {
-  border-bottom-color: rgba(17, 17, 17, 0.10);
-}
-
-.chat-head strong,
-.chat-head button,
-.chat-message.user {
-  color: #111111;
-}
-
-.chat-head button {
-  border-color: #e5e5e5;
-  background: #f7f7f7;
-}
-
-.chat-avatar {
-  color: #111111;
-  background: linear-gradient(145deg, #ffffff, #e5e5e5);
-  box-shadow: inset 0 1px #ffffff, 0 3px 12px rgba(0, 0, 0, 0.08);
-}
-
-.chat-status-dot {
-  background: #555555;
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
-}
-
-.chat-message.assistant {
-  color: #222222;
-  border-color: #e8e8e8;
-  background: linear-gradient(135deg, #f7f7f7, #eeeeee);
-}
-
-.chat-message.user {
-  background: #e8e8e8;
-  border-color: #d8d8d8;
-}
-
-.suggestions button {
-  color: #444444;
-  border-color: #e1e1e1;
-  background: #fafafa;
-}
-
-.suggestions button:hover:not(:disabled) {
-  color: #111111;
-  border-color: #bdbdbd;
-  background: #f0f0f0;
-}
-
-.chat-input {
-  border-top-color: #e5e5e5;
-}
-
-.chat-input input {
-  color: #111111;
-  background: #ffffff;
-  border-color: #dedede;
-}
-
-.chat-input input:focus {
-  border-color: #888888;
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.055);
-}
-
-.chat-input button {
-  color: #ffffff;
-  background: linear-gradient(145deg, #333333, #111111);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.18);
-}
-
-.chat-input button.chat-stop {
-  color: #222222;
-  background: #f3f3f3;
-  border-color: #dddddd;
-}
-
-.chat-disclaimer,
-.chat-error {
-  color: #666666;
-}
-
-.chat-disclaimer a {
-  color: #222222;
-}
-
-.chat-thinking > span:not(.sr-only) {
-  background: #666666;
-}
-
-.chat-launch:focus-visible,
-.chat-panel button:focus-visible,
-.chat-panel a:focus-visible {
-  outline-color: #333333;
-}
-
 /* The tagline is plain text; no hover effects are applied. */
 .dot-separator {
   color: #666666;
@@ -329,19 +209,6 @@ body::before {
   display: inline;
   color: inherit;
   white-space: normal;
-}
-
-/* Use a clean, geometric sans-serif instead of decorative display faces. */
-.name-script {
-  color: #111111;
-  font-family: 'DM Sans', Arial, sans-serif;
-  font-size: clamp(44px, 7vw, 76px);
-  font-weight: 600;
-  letter-spacing: -0.065em;
-}
-
-.name-script.revealed span {
-  text-shadow: none;
 }
 
 .section h2 em,
@@ -540,7 +407,6 @@ html[data-theme='dark'] .nav-pill {
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.13), 0 3px 15px rgba(0, 0, 0, 0.22);
 }
 
-html[data-theme='dark'] .name-script { color: #f8f8f8; }
 html[data-theme='dark'] .role-line { color: #c5c5c5; }
 html[data-theme='dark'] .role-line span,
 html[data-theme='dark'] .scroll-cue span,
@@ -610,35 +476,6 @@ html[data-theme='dark'] .article-content h2,
 html[data-theme='dark'] .article-content h3 { color: #f4f4f4; }
 html[data-theme='dark'] .article-content code,
 html[data-theme='dark'] .article-content pre { color: #eeeeee; background: #171717; border-color: #303030; }
-
-html[data-theme='dark'] .chat-launch {
-  color: #f4f4f4;
-  border-color: rgba(255, 255, 255, 0.18);
-  background: linear-gradient(145deg, rgba(55, 55, 55, 0.96), rgba(20, 20, 20, 0.9));
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.16), 0 9px 28px rgba(0, 0, 0, 0.3);
-}
-
-html[data-theme='dark'] .chat-panel {
-  color: #f4f4f4;
-  background: rgba(18, 18, 18, 0.96);
-  border-color: rgba(255, 255, 255, 0.13);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.07), 0 22px 70px rgba(0, 0, 0, 0.42);
-}
-
-html[data-theme='dark'] .chat-head { border-bottom-color: rgba(255, 255, 255, 0.10); }
-html[data-theme='dark'] .chat-head strong,
-html[data-theme='dark'] .chat-head button,
-html[data-theme='dark'] .chat-message.user { color: #f4f4f4; }
-html[data-theme='dark'] .chat-head button { border-color: #333333; background: #202020; }
-html[data-theme='dark'] .chat-avatar { color: #111111; background: linear-gradient(145deg, #eeeeee, #bdbdbd); }
-html[data-theme='dark'] .chat-message.assistant { color: #e6e6e6; background: #242424; border-color: #303030; }
-html[data-theme='dark'] .chat-message.user { background: #333333; border-color: #444444; }
-html[data-theme='dark'] .suggestions button { color: #eeeeee; background: #1c1c1c; border-color: #373737; }
-html[data-theme='dark'] .chat-input input { color: #f4f4f4; background: #111111; border-color: #373737; }
-html[data-theme='dark'] .chat-input button { color: #111111; background: #eeeeee; }
-html[data-theme='dark'] .chat-disclaimer,
-html[data-theme='dark'] .chat-error { color: #aaaaaa; }
-html[data-theme='dark'] .chat-disclaimer a { color: #eeeeee; }
 
 html[data-theme='dark'] .theme-toggle {
   color: #f2f2f2;
@@ -863,31 +700,6 @@ html[data-theme='dark'] .site-shell .article-content pre {
   }
 }
 
-/* Refined hero, typewriter caret, independent About and social sections. */
-.name-script .name-typed,
-.name-script .name-caret {
-  display: inline;
-  clip-path: none !important;
-  opacity: 1 !important;
-  filter: none !important;
-  transition: none !important;
-  text-shadow: none !important;
-}
-
-.name-script .name-caret {
-  display: inline-block;
-  width: 0.075em;
-  height: 0.78em;
-  margin-left: 0.1em;
-  background: currentColor;
-  vertical-align: -0.04em;
-  border-radius: 1px;
-  animation: name-caret-blink 0.9s steps(2, start) infinite;
-}
-
-@keyframes name-caret-blink {
-  to { visibility: hidden; }
-}
 
 .hero-line {
   width: 100%;
@@ -929,31 +741,6 @@ html[data-theme='dark'] .site-shell .article-content pre {
   .social-section-links { gap: 8px; }
 }
 
-/* Home refresh: typewriter name and separate About / Elsewhere sections. */
-.name-script .name-typed,
-.name-script .name-caret {
-  display: inline;
-  clip-path: none !important;
-  opacity: 1 !important;
-  filter: none !important;
-  transition: none !important;
-  text-shadow: none !important;
-}
-
-.name-script .name-caret {
-  display: inline-block;
-  width: 0.075em;
-  height: 0.78em;
-  margin-left: 0.1em;
-  background: currentColor;
-  vertical-align: -0.04em;
-  border-radius: 1px;
-  animation: name-caret-blink 0.9s steps(2, start) infinite;
-}
-
-@keyframes name-caret-blink {
-  to { visibility: hidden; }
-}
 
 .hero-line {
   width: 100%;
@@ -1405,18 +1192,6 @@ html[data-theme='dark'] .nav-logo-image {
   padding-bottom: 84px;
   gap: 0;
 }
-.hero .name-script {
-  position: relative;
-  z-index: 2;
-  max-width: 100%;
-  color: var(--fg);
-  font-family: 'DM Sans', Arial, sans-serif;
-  font-size: clamp(48px, 8vw, 88px);
-  font-weight: 650;
-  line-height: 1.06;
-  letter-spacing: -.065em;
-  text-wrap: balance;
-}
 .hero .role-line {
   position: relative;
   z-index: 2;
@@ -1472,25 +1247,10 @@ html[data-theme='dark'] .project-card--featured {
   box-shadow: 0 18px 42px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.07);
 }
 
-/* Reuse the provided avatar as the favicon-independent chat identity. */
-.chat-avatar {
-  background: url('/AI_scientist.JPG') center / cover no-repeat !important;
-  color: transparent !important;
-  font-size: 0 !important;
-  overflow: hidden;
-  border: 1px solid rgba(0,0,0,.14);
-}
-html[data-theme='dark'] .chat-avatar {
-  background: url('/AI_scientist.JPG') center / cover no-repeat !important;
-  color: transparent !important;
-  border-color: rgba(255,255,255,.18);
-}
-
 @media (max-width: 600px) {
   .nav-link { padding: 10px 12px; font-size: 12px; }
   .nav-wrap--docked .nav-link { min-width: 72px; padding: 9px 10px; }
   .hero { min-height: 720px; padding-top: 190px; }
-  .hero .name-script { font-size: clamp(42px, 10.5vw, 68px); }
   .hero .hero-line { font-size: clamp(27px, 7vw, 38px); width: 100%; }
   .site-shell > .section,
   html[data-theme='dark'] .site-shell > .section {
@@ -1606,37 +1366,6 @@ html[data-theme='dark'] .email-cta {
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.16), inset 0 1px rgba(255, 255, 255, 0.035) !important;
 }
 
-/* Name is the hero. Keep its visual weight above the role and slogan. */
-.hero .name-script {
-  position: relative;
-  z-index: 3;
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-  color: var(--fg, #111111);
-  font-size: clamp(38px, 9.8vw, 112px);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.075em;
-  text-wrap: balance;
-}
-.hero .name-script .name-typed {
-  display: inline;
-  color: inherit;
-}
-.hero .name-script .name-caret {
-  display: inline-block;
-  width: 0.075em;
-  height: 0.78em;
-  margin-left: 0.08em;
-  vertical-align: -0.02em;
-  background: currentColor;
-  animation: name-caret-blink 0.85s step-end infinite;
-}
-@keyframes name-caret-blink {
-  0%, 48% { opacity: 1; }
-  49%, 100% { opacity: 0; }
-}
 .hero .role-line {
   position: relative;
   z-index: 3;
@@ -1764,12 +1493,7 @@ html[data-theme='dark'] .project-card > p { color: #c4c4c4; }
   .project-grid { grid-template-columns: minmax(0, 1fr) !important; }
   .project-card,
   .project-card--featured { min-height: 280px; height: auto; }
-  .hero .name-script { font-size: clamp(36px, 9.5vw, 58px); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .hero .name-script .name-caret { animation: none; opacity: 1; }
-}
-
 /* Keep the Resume action readable in both monochrome themes. */
 .nav-resume {
   display: inline-flex;
@@ -1796,34 +1520,6 @@ html[data-theme='dark'] .nav-resume {
 html[data-theme='dark'] .nav-resume:hover {
   color: #ffffff;
   background: rgba(255, 255, 255, .13);
-}
-
-/* Targeted chat motion refinement — append at the end of app/globals.css. */
-.chat-launch {
-  transform-origin: center;
-  transition: background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-  will-change: transform;
-}
-
-/* Let Framer Motion own the panel's enter/exit transform and opacity. */
-.chat-panel {
-  animation: none !important;
-  transform-origin: bottom right;
-  will-change: transform, opacity;
-}
-
-.chat-launch-icon {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  line-height: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chat-launch {
-    transition: none;
-  }
 }
 
 /* Markdown formatting inside assistant chat replies only. */
@@ -1996,14 +1692,6 @@ html[data-theme='dark'] .chat-markdown pre {
   }
 }
 
-/* Mobile Safari: avoid auto-zooming the page when the chat input is tapped.
-   The keyboard will open only after the visitor taps this field. */
-@media (max-width: 700px) {
-  .chat-input input {
-    font-size: 16px !important;
-  }
-}
-
 /* Keep only the drifting particle layer on touch-first devices. */
 @media (pointer: coarse) {
   .effects-canvas--cursor {
@@ -2020,7 +1708,6 @@ html[data-theme='dark'] .chat-markdown pre {
 
 @property --lg-rr    { syntax: '<length>';     inherits: false; initial-value: 0px; }
 @property --lg-sheen { syntax: '<percentage>'; inherits: false; initial-value: -40%; }
-@property --lg-sweep { syntax: '<percentage>'; inherits: false; initial-value: -30%; }
 
 :root {
   --lg-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
@@ -2029,16 +1716,12 @@ html[data-theme='dark'] .chat-markdown pre {
   --lg-shade: rgba(17, 17, 17, 0.04);         /* faint shading beneath it, so white reads on white */
   --lg-wave: rgba(17, 17, 17, 0.14);          /* press ripple */
   --lg-sheenc: rgba(120, 124, 140, 0.2);      /* sweep as a card condenses into view */
-  --lg-name: #111111;
-  --lg-name-glint: rgba(255, 255, 255, 0.95);
 }
 html[data-theme='dark'] {
   --lg-spot: rgba(255, 255, 255, 0.15);
   --lg-shade: rgba(255, 255, 255, 0);
   --lg-wave: rgba(255, 255, 255, 0.24);
   --lg-sheenc: rgba(255, 255, 255, 0.22);
-  --lg-name: #e9e9ec;
-  --lg-name-glint: #ffffff;
 }
 
 /* ---------- Every glass surface: a highlight that follows the pointer ---------- */
@@ -2124,34 +1807,6 @@ html [data-lg-in='pending'] {
   translate: var(--lg-mgx, 0px) var(--lg-mgy, 0px);
 }
 
-/* ---------- Navigation: the glass pill squashes and settles as it arrives ---------- */
-.nav-glass--squish .nav-pill {
-  animation: lg-squish 0.8s var(--lg-ease) both;
-}
-.nav-glass--squish .nav-pill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(100deg, transparent calc(var(--lg-sweep) - 18%), rgba(255, 255, 255, 0.85) var(--lg-sweep), transparent calc(var(--lg-sweep) + 18%));
-  animation: lg-sweep 0.9s var(--lg-ease) both;
-  pointer-events: none;
-}
-html[data-theme='dark'] .nav-glass--squish .nav-pill::after {
-  background: linear-gradient(100deg, transparent calc(var(--lg-sweep) - 18%), rgba(255, 255, 255, 0.32) var(--lg-sweep), transparent calc(var(--lg-sweep) + 18%));
-}
-@keyframes lg-squish {
-  0% { scale: 1 1; }
-  26% { scale: 1.2 0.84; }
-  56% { scale: 0.96 1.07; }
-  80% { scale: 1.02 0.99; }
-  100% { scale: 1 1; }
-}
-@keyframes lg-sweep {
-  from { --lg-sweep: -25%; }
-  to { --lg-sweep: 125%; }
-}
-
 /* ---------- Theme switch: the new theme spreads out from the button like a drop ---------- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -2168,48 +1823,13 @@ html[data-theme='dark'] .nav-glass--squish .nav-pill::after {
   to { rotate: 0deg; scale: 1; opacity: 1; }
 }
 
-/* ---------- Hero: a glint travels across the name ---------- */
-.hero .name-script .name-typed {
-  display: inline-block;
-  background-image:
-    radial-gradient(280px circle at var(--lg-nx, -999px) var(--lg-ny, -999px), var(--lg-name-glint), transparent 62%),
-    linear-gradient(105deg, transparent calc(var(--lg-sweep) - 14%), var(--lg-name-glint) var(--lg-sweep), transparent calc(var(--lg-sweep) + 14%));
-  background-color: var(--lg-name);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-.hero .name-script[data-done='true'] .name-typed {
-  animation: lg-name-sweep 1.7s var(--lg-ease) 0.2s both;
-}
-@keyframes lg-name-sweep {
-  from { --lg-sweep: -25%; }
-  to { --lg-sweep: 125%; }
-}
-
 /* ---------- Hero slogan (components/FluidText.tsx) ---------- */
 .fx-word { display: inline-block; white-space: nowrap; }
 .fx-letter { display: inline-block; transform-origin: 50% 80%; }
 
-/* ---------- Chat: the panel springs out of the launcher; messages pop in ---------- */
-.chat-panel { animation: none !important; }
-.chat-launch-icon { display: grid; place-items: center; }
-.chat-message {
-  animation: lg-pop 0.6s var(--lg-spring) both;
-  transform-origin: 0 100%;
-}
-.chat-message.user { transform-origin: 100% 100%; }
-@keyframes lg-pop {
-  from { opacity: 0; transform: translateY(10px) scale(0.9); }
-  to { opacity: 1; transform: none; }
-}
-
 /* ---------- Motion preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .nav-glass--squish .nav-pill, .nav-glass--squish .nav-pill::after,
-  .theme-toggle--swapped .theme-toggle-icon svg,
-  .chat-message, .hero .name-script[data-done='true'] .name-typed { animation: none; }
+  .theme-toggle--swapped .theme-toggle-icon svg { animation: none; }
   html [data-lg-in='pending'] { opacity: 1; filter: none; --lg-lift: 0px; --lg-scale: 1; }
   .skill-chip[data-lg-hot] { transform: none; }
 }
@@ -2234,11 +1854,11 @@ html[data-theme='dark'] .nav-glass--squish .nav-pill::after {
 }
 
 /* ---------- Arrows nudge toward the corner they point at ---------- */
-.arrow-link svg, .contact-item svg, .email-cta svg, .post-arrow svg, .chat-input button svg {
+.arrow-link svg, .contact-item svg, .email-cta svg, .post-arrow svg {
   transition: transform 0.45s var(--lg-spring);
 }
 .arrow-link:hover svg, .contact-item:hover svg, .email-cta:hover svg,
-a:hover > .glass .post-arrow svg, .post-list a:hover .post-arrow svg, .chat-input button:hover svg {
+a:hover > .glass .post-arrow svg, .post-list a:hover .post-arrow svg {
   transform: translate(3px, -3px);
 }
 
@@ -2265,11 +1885,6 @@ html[data-theme='dark'] .lg-progress {
 /* ---------- Reading: the particle field recedes behind an article so the text stays easy to read ---------- */
 .effects-canvas--particles { transition: opacity 0.7s var(--lg-ease); }
 body:has(.article-page) .effects-canvas--particles { opacity: 0.28; }
-
-/* The nav already has its own squash-and-settle animation, so it shouldn't ripple. */
-.nav-glass::after {
-  display: none;
-}
 
 .opensource-list {
   border-top: 1px solid var(--border);

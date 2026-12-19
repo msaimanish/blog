@@ -1,0 +1,182 @@
+/* The same glass sits over the moving hero and the denser sections below it. */
+.site-controls {
+  --glass-fill: #f3eff67a;
+  --glass-edge: #fffffffa;
+  --glass-shade: #36294726;
+  --glass-inner: #56406f54;
+  --glass-top: #ffffffb8;
+  --glass-flash: #ffffffec;
+  --glass-pane: #ffffffd1;
+  --glass-hover: #ffffff47;
+  --glass-hover-text: var(--iris);
+  --glass-violet: #9460fa42;
+  --glass-mint: #29d3c52b;
+  --lens-fill: linear-gradient(160deg, #fff 3%, #f3edffcf 44%, #c2aaff80 86%, #f2ecff);
+  --lens-edge: #fff;
+  --lens-text: #44218b;
+  --lens-shadow: #43227a42;
+}
+html[data-theme='dark'] .site-controls {
+  --glass-fill: #17182791;
+  --glass-edge: #ffffffb3;
+  --glass-shade: #03021475;
+  --glass-inner: #03041482;
+  --glass-top: #f5eeff38;
+  --glass-flash: #ffffff77;
+  --glass-pane: #f5eeff2b;
+  --glass-hover: #20183952;
+  --glass-hover-text: white;
+  --glass-violet: #a679ff59;
+  --glass-mint: #51f8de2e;
+  --lens-fill: linear-gradient(160deg, #ebe1ff73, #b194ff42 50%, #7557d978 80%, #b690ff85);
+  --lens-edge: #f5e8ffb8;
+  --lens-text: #fff;
+  --lens-shadow: #05031580;
+}
+
+/* The pill folds around the selected link before unfolding on the other axis. */
+.site-controls .nav-wrap {
+  --slot: 78px; --row: 40px; --lip: 6px;
+  --wide: calc(4 * var(--slot) + 2 * var(--lip));
+  --tall: calc(4 * var(--row) + 2 * var(--lip));
+  --ease: cubic-bezier(.24,.82,.22,1);
+  --close: .21s cubic-bezier(.52,0,.79,.58);
+  --open: .31s cubic-bezier(.16,.9,.25,1) .21s;
+  --horizontal: .36s var(--ease); --vertical: .36s var(--ease);
+  --step-x: var(--slot); --step-y: 0px;
+  justify-content: start; align-items: start; padding: 0;
+}
+@media (min-width:701px) {
+  .site-controls .nav-wrap { container-type: inline-size; top: 22px; }
+  .site-controls .nav-wrap .nav-glass { transform: translate3d(calc(50cqw - var(--wide) / 2),0,0); }
+}
+.site-controls .nav-wrap .nav-glass, html .site-controls .theme-toggle {
+  color: var(--ink);
+  border: 0;
+  background:
+    radial-gradient(ellipse 65% 80% at 33% -20%, var(--glass-top), transparent),
+    radial-gradient(ellipse 42% 60% at 19% 116%, var(--glass-violet), transparent),
+    radial-gradient(ellipse 32% 60% at 85% 110%, var(--glass-mint), transparent),
+    linear-gradient(175deg, #ffffff16, transparent 42%, #6554851a 70%, #ffffff21),
+    var(--glass-fill);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
+  backdrop-filter: blur(16px) saturate(175%);
+  box-shadow:
+    inset 0 1px 1px var(--glass-edge), inset 0 -1px 1px #fff9,
+    inset 0 -4px 6px -2px var(--glass-inner), inset 2px 0 3px -1px #fffa,
+    inset -2px 0 3px -1px #fffa, inset 0 5px 10px -6px var(--glass-top),
+    0 0 0 1px var(--glass-shade), 0 3px 5px -2px var(--glass-shade),
+    0 12px 26px -9px var(--glass-shade);
+}
+.site-controls .nav-wrap .nav-glass {
+  width: var(--wide); height: calc(var(--row) + 2 * var(--lip)); position: relative;
+  padding: 0; margin: 0; display: block; min-width: 0; border-radius: 28px;
+  contain: layout style; pointer-events: auto;
+  transition: transform .52s cubic-bezier(.52,.02,.2,1), width var(--horizontal),
+    height var(--vertical), border-radius .42s var(--ease);
+}
+.site-controls .nav-glass::before, .site-controls .nav-glass::after { display: none; }
+/* A curved highlight across the face and two softer reflected window panes. */
+.nav-reflection {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 47% at 48% 0%, var(--glass-top), transparent 74%),
+    linear-gradient(114deg, transparent 19%, var(--glass-pane) 24%, #fff2 29%, transparent 29.5% 31%,
+      #ffffff1f 32%, transparent 37% 59%, var(--glass-pane) 66%, transparent 66.5%);
+}
+/* Confine the brightest highlights to the bevel so the labels stay clear. */
+.nav-reflection::before {
+  content: '';
+  position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+  background:
+    radial-gradient(ellipse 36% 7px at 32% 100%, var(--glass-edge), transparent),
+    linear-gradient(125deg, var(--glass-edge) 5%, transparent 21%, #fff3 35%, transparent 45%,
+      var(--glass-violet) 58%, transparent 70%, var(--glass-edge) 86%, var(--glass-mint) 96%);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.nav-light {
+  position: absolute; left: -104px; top: -100px; width: 208px; height: 200px; opacity: 0;
+  background:
+    radial-gradient(ellipse 44% 32%, var(--glass-pane), transparent),
+    linear-gradient(112deg, transparent 41%, var(--glass-pane) 49%, transparent 50% 52%, #fff2 53%, transparent 57%);
+  transition: opacity .25s ease, transform .21s var(--ease);
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .nav-glass:hover .nav-light { opacity: .9; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .nav-glass[data-moving] .nav-reflection::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(112deg, transparent 27%, var(--glass-flash), transparent 70%);
+    animation: glass-pass .54s ease-in-out both;
+  }
+  .nav-glass[data-moving=left] .nav-reflection::after { animation-direction: reverse; }
+  @keyframes glass-pass {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(110%); }
+  }
+}
+.site-controls .nav-glass :is(.nav-link,.nav-lens) {
+  position: absolute; left: var(--lip); top: var(--lip);
+  width: var(--slot); min-width: 0; height: var(--row); padding: 0;
+  border-radius: 24px; justify-content: center; align-items: center;
+  translate: calc(var(--index) * var(--step-x)) 0;
+  transform: translate3d(0,calc(var(--index) * var(--step-y)),0);
+  transition: translate var(--horizontal), transform var(--vertical),
+    background-color .24s ease, color .25s ease, border-radius .4s var(--ease), scale .26s var(--ease);
+}
+.site-controls .nav-lens { pointer-events: none; }
+.nav-lens > span {
+  position: absolute; inset: 0 1px; border-radius: inherit;
+  background:
+    radial-gradient(ellipse 75% 48% at 38% 4%, var(--glass-flash), transparent),
+    radial-gradient(ellipse 62% 21% at 66% 101%, #ffffff94, transparent),
+    var(--lens-fill);
+  box-shadow:
+    inset 0 1px 1px var(--lens-edge), inset 0 -2px 3px -1px #9072de7d,
+    inset 1.5px 0 2px #fff9, inset -1px 0 2px #fffa,
+    0 0 0 .5px var(--glass-shade), 0 2px 5px -1px var(--lens-shadow);
+  transition: transform .44s cubic-bezier(.24,1.64,.39,1);
+}
+.nav-glass:has(.nav-link:active) .nav-lens > span { transform: scale(1.07,.91); transition-duration: .12s; }
+html .site-controls .nav-glass .nav-link {
+  color: color-mix(in srgb, var(--ink) 80%, var(--quiet)); font: 500 13px 'DM Sans',sans-serif;
+  background: transparent; border: 0; -webkit-tap-highlight-color: transparent;
+}
+html .site-controls .nav-glass .nav-link.active { color: var(--lens-text); font-weight: 700; }
+html .site-controls .nav-glass .nav-resume { box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent); }
+@media (hover:hover) {
+  html .site-controls .nav-glass .nav-link:not(.active):hover {
+    color: var(--glass-hover-text); background: var(--glass-hover);
+  }
+}
+.site-controls .nav-glass .nav-link:active { scale: .94; }
+html .site-controls .theme-toggle { border-radius: 24px; }
+@media (min-width: 1320px) {
+  .site-controls .nav-glass[data-moving="left"] { --horizontal: var(--close); --vertical: var(--open); }
+  .site-controls .nav-glass[data-moving="right"] { --horizontal: var(--open); --vertical: var(--close); }
+  .nav-glass[data-moving] .nav-link:not(.active) { animation: fold-labels .52s ease-in-out; }
+  .nav-glass[data-moving] .active { z-index: 1; }
+  @keyframes fold-labels {
+    0%, 100% { opacity: 1; }
+    22%, 65% { opacity: 0; }
+  }
+  .site-controls .nav-wrap--docked {
+    --step-x: 0px; --step-y: var(--row);
+  }
+  .site-controls .nav-wrap--docked .nav-glass {
+    transform: translate3d(16px,-4px,0); width: calc(var(--slot) + 2 * var(--lip));
+    height: var(--tall); border-radius: 22px;
+  }
+  .site-controls .nav-wrap--docked .nav-glass :is(.nav-link,.nav-lens) { border-radius: 16px; }
+}
+@media (max-width:700px) {
+  .site-controls .nav-wrap { --slot: clamp(58px,calc(25vw - 20px),76px); --lip: 4px; --row: 38px; }
+  html .site-controls .nav-glass .nav-link { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-controls .nav-wrap *, .site-controls .theme-toggle { transition: none !important; }
+}

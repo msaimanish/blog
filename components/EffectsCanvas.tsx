@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
+import { drawThread, drawWave } from './signalWave';
 
 
 type Particle = {
@@ -31,22 +32,30 @@ const POINTER_RADIUS = 190;
 /**
  * Shared liquid-glass behaviour, wired up once for the whole site with event delegation:
  *  - a specular highlight that follows the pointer across any glass surface,
- *  - a gentle lift on cards (no rotation: tilting a card softens its text),
+ *  - a gentle lift and perspective tilt on project cards,
  *  - a magnetic pull on buttons,
  *  - a ripple where you press,
  *  - cards that condense into view as you scroll to them.
- * Everything is driven by CSS variables (see app/liquid.css). Nothing renders.
+ * Everything is driven by CSS variables (see app/folio.css). Nothing renders.
  */
-const SURFACE = '.glass, .nav-glass, .theme-toggle, .skill-chip, .timeline article, .contact-item, .profile-copy, .opensource-entry';
-const MAGNET = '.social-button, .email-cta, .theme-toggle, .chat-launch, .nav-resume';
-const REVEAL = '.project-card, .skill-card, .education-card, .post-card, .empty-post, .contact-note, .email-cta';
+const SURFACE = '.glass, .theme-toggle, .skill-chip, .timeline article, .contact-item, .profile-copy, .opensource-entry';
+const MAGNET = '.social-button, .email-cta, .theme-toggle, .chat-launch';
+const REVEAL = '.section-heading, .profile-copy, .timeline article, .opensource-entry, .social-section-links, .project-card, .skill-card, .education-card, .post-card, .empty-post, .contact-note, .email-cta';
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-function useGlassEffects() {
+const motionQuery = '(prefers-reduced-motion: reduce)';
+function subscribeMotion(onChange: () => void) {
+  const query = window.matchMedia(motionQuery);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+const prefersReducedMotion = () => window.matchMedia(motionQuery).matches;
+
+function useGlassEffects(reduced: boolean) {
+  const pathname = usePathname();
   useEffect(() => {
     const root = document.documentElement;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     root.classList.add('lg-ready');
     if (reduced) return () => root.classList.remove('lg-ready');
@@ -97,11 +106,19 @@ function useGlassEffects() {
         if (el.matches(SURFACE)) next.add(el);
       }
       hot.forEach((el) => {
-        if (!next.has(el)) el.removeAttribute('data-lg-hot');
+        if (!next.has(el)) {
+          el.removeAttribute('data-lg-hot');
+          el.style.removeProperty('--rx');
+          el.style.removeProperty('--ry');
+        }
       });
       next.forEach((el) => {
         if (!hot.has(el)) el.setAttribute('data-lg-hot', '');
         const r = el.getBoundingClientRect();
+        if (el.matches('.project-card')) {
+          el.style.setProperty('--rx', (3 - (py - r.top) / r.height * 6) + 'deg');
+          el.style.setProperty('--ry', ((px - r.left) / r.width * 6 - 3) + 'deg');
+        }
         el.style.setProperty('--lg-mx', `${(px - r.left).toFixed(0)}px`);
         el.style.setProperty('--lg-my', `${(py - r.top).toFixed(0)}px`);
       });
@@ -194,14 +211,14 @@ function useGlassEffects() {
       items.forEach((el) => el.removeAttribute('data-lg-in'));
       root.classList.remove('lg-ready');
     };
-  }, []);
+  }, [pathname, reduced]);
 }
 
 /** A thin bar at the top of blog posts that fills as you read. */
-function useReadingProgress() {
+function useReadingProgress(reduced: boolean) {
   const pathname = usePathname();
   useEffect(() => {
-    if (!pathname.startsWith('/blog/') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!pathname.startsWith('/blog/') || reduced) return;
     const bar = document.createElement('div');
     bar.className = 'lg-progress';
     bar.setAttribute('aria-hidden', 'true');
@@ -224,12 +241,14 @@ function useReadingProgress() {
       window.removeEventListener('resize', schedule);
       bar.remove();
     };
-  }, [pathname]);
+  }, [pathname, reduced]);
 }
 
 export default function EffectsCanvas() {
-  useGlassEffects();
-  useReadingProgress();
+  const pathname = usePathname();
+  const reducedMotion = useSyncExternalStore(subscribeMotion, prefersReducedMotion, () => true);
+  useGlassEffects(reducedMotion);
+  useReadingProgress(reducedMotion);
   const particlesCanvasRef = useRef<HTMLCanvasElement>(null);
   const cursorCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -240,7 +259,6 @@ export default function EffectsCanvas() {
     const cursorContext = cursorCanvas?.getContext('2d');
     if (!particlesCanvas || !cursorCanvas || !particlesContext || !cursorContext) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
     let width = 0;
@@ -252,6 +270,39 @@ export default function EffectsCanvas() {
     let particles: Particle[] = [];
     let trail: TrailPoint[] = [];
     let lastPointerMove = -Infinity;
+    let lastShock = -Infinity;
+    let previousScroll = window.scrollY, scrollSpeed = 0;
+    const wave = document.querySelector<HTMLCanvasElement>('.hero-wave');
+    const waveContext = wave?.getContext('2d');
+    let waveVisible = false;
+    let waveTop = 0, waveHeight = 0;
+    const intersection = new IntersectionObserver(([entry]) => { waveVisible = entry.isIntersecting; });
+    if (wave) intersection.observe(wave);
+    const pull = { x: 0, y: 0, strength: 0 };
+
+    // Measure in document coordinates so scrolling does not force a layout read.
+    const hero = document.querySelector('.site-shell .hero');
+    const sections = document.querySelectorAll('.site-shell > .section > .section-kicker');
+    let margin = 0;
+    let stops: number[] = [];
+    const elements = document.querySelectorAll('.hero-intro, .section-heading, .market figcaption, .section-kicker, .local-time, .lead-copy, .article-content, .contact-context');
+    let protectedRects: ProtectedRect[] = [];
+    let dirty = true;
+    const invalidate = () => { dirty = true; };
+    const pulse = () => { lastShock = elapsed; };
+    const paintWave = (dt: number, now: number) => {
+      if (!waveVisible || !wave || !waveContext) return;
+      // Only direct pointer motion bends the ribbon. Scrolling never advances its phase.
+      const ease = 1 - Math.exp(-10 * dt);
+      const moving = now - lastPointerMove < 250 && Math.abs(scrollSpeed) < .04;
+      if (moving) {
+        pull.x += (pointer.x - pull.x) * ease;
+        pull.y += (pointer.y + window.scrollY - waveTop - pull.y) * ease;
+      }
+      pull.strength += ((moving ? 1 : 0) - pull.strength) * ease;
+      waveContext.clearRect(0, 0, width, waveHeight);
+      drawWave(waveContext, width, waveHeight * .7, elapsed, pull, elapsed - lastShock, isDark);
+    };
 
     const pointer = { x: -10_000, y: -10_000, previousX: -10_000, previousY: -10_000 };
     // Cache the lit spheres once per theme so the animation only blits sprites.
@@ -300,24 +351,26 @@ export default function EffectsCanvas() {
     const getProtectedRects = (): ProtectedRect[] => {
       // Keep the ambient particles from cluttering the name and hero copy.
       // Cursor slicing is rendered on a separate top layer and is not clipped here.
-      const selectors = ['.hero .name-script', '.hero .role-line', '.hero .hero-line'];
-      return selectors.flatMap((selector) => {
-        const element = document.querySelector<HTMLElement>(selector);
-        if (!element) return [];
+      return Array.from(elements).flatMap((element) => {
         const rect = element.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0 || rect.bottom < 0 || rect.top > height) return [];
-        const pad = selector.endsWith('name-script') ? 22 : selector.endsWith('role-line') ? 14 : 18;
+        if (rect.width === 0 || rect.height === 0) return [];
+        const pad = 12;
         return [{
           left: Math.max(0, rect.left - pad),
-          top: Math.max(0, rect.top - pad),
+          top: rect.top + window.scrollY - pad,
           right: Math.min(width, rect.right + pad),
-          bottom: Math.min(height, rect.bottom + pad),
+          bottom: rect.bottom + window.scrollY + pad,
         }];
       });
     };
 
-    const pointIsProtected = (x: number, y: number, rects: ProtectedRect[]) =>
-      rects.some((rect) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
+    const pointIsProtected = (x: number, y: number, rects: ProtectedRect[]) => {
+      const pageY = y + previousScroll;
+      for (const rect of rects) {
+        if (pageY >= rect.top && pageY <= rect.bottom && x >= rect.left && x <= rect.right) return true;
+      }
+      return false;
+    };
 
     const drawStaticParticles = () => {
       particlesContext.clearRect(0, 0, width, height);
@@ -330,11 +383,20 @@ export default function EffectsCanvas() {
     };
 
     const resize = () => {
+      invalidate();
       const previousWidth = width;
       const previousHeight = height;
       const nextWidth = window.innerWidth;
       const nextHeight = window.innerHeight;
+      if (nextWidth === width && nextHeight === height) return;
 
+      if (wave && waveContext && previousWidth !== nextWidth) {
+        const dpr = Math.min(window.devicePixelRatio, 2);
+        wave.width = Math.round(nextWidth * dpr);
+        waveHeight = wave.clientHeight;
+        wave.height = Math.round(waveHeight * dpr);
+        waveContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
       width = nextWidth;
       height = nextHeight;
       sizeCanvas(particlesCanvas, particlesContext);
@@ -414,7 +476,7 @@ export default function EffectsCanvas() {
       for (const particle of particles) {
         const angle = flowAngle(particle, elapsed);
         particle.x += Math.cos(angle) * particle.speed * dt;
-        particle.y += Math.sin(angle) * particle.speed * dt;
+        particle.y += (Math.sin(angle) * particle.speed - scrollSpeed * (60 + particle.speed * 5)) * dt;
 
         const padding = 12;
         if (particle.x < -padding) particle.x = width + padding;
@@ -499,14 +561,21 @@ export default function EffectsCanvas() {
         : 1 / 60;
       lastFrame = now;
       elapsed += deltaSeconds;
+      const impulse = clamp((window.scrollY - previousScroll) / 36, -1, 1);
+      scrollSpeed += (impulse - scrollSpeed) * (1 - Math.exp(-9 * deltaSeconds));
+      previousScroll = window.scrollY;
       particlesContext.clearRect(0, 0, width, height);
-      const protectedRects = getProtectedRects();
-      updateParticles(deltaSeconds, protectedRects);
-      if (coarsePointer) {
-        cursorContext.clearRect(0, 0, width, height);
-      } else {
-        drawSlicingTrail(now);
+      if (dirty) {
+        protectedRects = getProtectedRects();
+        if (wave) waveTop = wave.getBoundingClientRect().top + window.scrollY;
+        margin = sections[0]?.getBoundingClientRect().left ?? 0;
+        stops = Array.from(sections, section => section.getBoundingClientRect().top + previousScroll + 7);
+        dirty = false;
       }
+      if (stops.length) drawThread(particlesContext, margin, height, stops, previousScroll, elapsed, scrollSpeed, isDark);
+      paintWave(deltaSeconds, now);
+      updateParticles(deltaSeconds, protectedRects);
+      if (!coarsePointer && trail.length) drawSlicingTrail(now);
     };
 
     const themeObserver = new MutationObserver(() => {
@@ -524,17 +593,29 @@ export default function EffectsCanvas() {
     if (!coarsePointer) {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
     }
-    if (!reducedMotion) frame = window.requestAnimationFrame(draw);
+    const layout = new ResizeObserver(invalidate);
+    if (!reducedMotion) {
+      layout.observe(document.body);
+      if (hero) {
+        layout.observe(hero);
+        sections.forEach(section => layout.observe(section.parentElement!));
+      }
+      window.addEventListener('market-shock', pulse);
+      frame = window.requestAnimationFrame(draw);
+    }
 
     return () => {
       window.cancelAnimationFrame(frame);
       themeObserver.disconnect();
+      layout.disconnect();
+      intersection.disconnect();
+      window.removeEventListener('market-shock', pulse);
       window.removeEventListener('resize', resize);
       if (!coarsePointer) {
         window.removeEventListener('pointermove', onPointerMove);
       }
     };
-  }, []);
+  }, [pathname, reducedMotion]);
 
   return (
     <>

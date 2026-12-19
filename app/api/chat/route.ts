@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { CHAT_LIMIT, HISTORY_LIMIT, questions } from '@/lib/chat';
 import { getPosts } from '@/lib/blog';
 import { cgpa, projects, socialLinks } from '@/lib/portfolio';
 
@@ -8,14 +9,33 @@ export const dynamic = 'force-dynamic';
 const NVIDIA_API_URL =
   'https://integrate.api.nvidia.com/v1/chat/completions';
 
-const MAX_MESSAGE_LENGTH = 500;
-const MAX_HISTORY_MESSAGES = 9;
-const MAX_OUTPUT_TOKENS = 650;
-
 const FALLBACK_MESSAGE =
   'The portfolio assistant is temporarily unavailable. Please try again later or email Manish at msaimanishreddy123@gmail.com.';
 
 const site = 'https://www.msaimanish.tech';
+
+// Keep the starter questions fast and available during provider outages.
+const latest = projects.find(project => project.latest);
+const starters = new Map([
+  [questions.projects, [
+    'Manish builds tools for live events, finance and competitive programming.',
+    projects.slice(0, 3).map(p => `- [${p.name}](${p.href}) — ${p.type}`).join('\n'),
+    '[Explore all projects](/#projects)',
+  ].join('\n\n')],
+  [questions.awards, [
+    'Manish took **first overall at EduHacks 2022** with Slidesmart, which turns videos and documents into slides.',
+    'He also won the **Synopsys sponsor prize at NewHacks 2022** with tPay and placed **second overall at Harvest Hacks** with Weed Detech.',
+    'At Smart India Hackathon 2026, SIFSentinel qualified in the internal round among 154 teams. [See the milestones](/#milestones)',
+  ].join('\n\n')],
+]);
+if (latest) {
+  starters.set(questions.latest, [
+    `**${latest.name}** is his latest project. It ${latest.desc.charAt(0).toLowerCase()}${latest.desc.slice(1)}`,
+    latest.stack,
+    [`[${latest.action ?? 'View project'}](${latest.href})`, latest.source && `[${latest.sourceLabel ?? 'Source code'}](${latest.source})`]
+      .filter(Boolean).join(' · '),
+  ].join('\n\n'));
+}
 
 const projectNotes = projects.map((project) =>
   [
@@ -248,7 +268,7 @@ export async function POST(req: Request) {
 
     // Limit conversation history and validate each message.
     const incoming: unknown[] = body.messages.slice(
-      -MAX_HISTORY_MESSAGES,
+      -HISTORY_LIMIT,
     );
 
     const messages: ChatMessage[] = [];
@@ -268,7 +288,7 @@ export async function POST(req: Request) {
         continue;
       }
 
-      const trimmed = content.trim().slice(0, MAX_MESSAGE_LENGTH);
+      const trimmed = content.trim().slice(0, CHAT_LIMIT);
 
       if (trimmed) {
         messages.push({ role, content: trimmed });
@@ -284,6 +304,9 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+
+    const answerFromPortfolio = starters.get(messages[messages.length - 1].content);
+    if (answerFromPortfolio) return NextResponse.json({ message: answerFromPortfolio });
 
     // Credentials must remain server-side.
     const apiKey = process.env.NVIDIA_API_KEY;
@@ -374,7 +397,7 @@ ${knowledge}
           ...messages,
         ],
       }),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(25_000)]),
       cache: 'no-store',
     });
 
@@ -429,6 +452,7 @@ ${knowledge}
 
     return NextResponse.json({ message: answer });
   } catch (error: unknown) {
+    if (req.signal.aborted) return new Response(null, { status: 499 });
     // Log diagnostic information without logging credentials or chat history.
     console.error('Portfolio chat request failed:', {
       error:

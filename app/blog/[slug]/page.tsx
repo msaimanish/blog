@@ -1,6 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import NoteArt from '@/components/NoteArt';
+import PortfolioObjects from '@/components/PortfolioObjects';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import { getPosts, getPost } from '@/lib/blog';
@@ -48,6 +50,8 @@ export default async function BlogPost({ params }: PageProps) {
     <article className="article-page">
       <Link href="/blog" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> All writing</Link>
       <header className="reading-head">
+        <PortfolioObjects />
+        <NoteArt slug={post.slug} />
         <div className="section-kicker">FIELD NOTES / {post.date}</div>
         <h1 className="article-title">{post.title}</h1>
         <p className="article-summary">{post.summary}</p>

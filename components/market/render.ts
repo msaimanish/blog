@@ -1,7 +1,55 @@
 import { generator, makeBrain, makeMarket, tau, type Point } from './model';
 
 const { sin, cos, min, max, abs, PI } = Math;
-const mint = '#4affd6', rose = '#ff719a';
+const night = ['#8451ff','#9e74ff','#b694ff','#9fafff','#7cd7ff','#54eeff'];
+const day = ['#c99aff','#bb9eff','#acc1ff','#8bdbff','#74f5ff','#57ffda'];
+
+// A soft, low-resolution silhouette under the light theme's luminous particles.
+// Accumulate coverage in model space so its cost stays fixed on Retina displays.
+function makeUnderpaint() {
+  const layer = document.createElement('canvas');
+  const side = 144, step = 2;
+  layer.width = layer.height = side;
+  const paint = layer.getContext('2d')!;
+  const gradient = paint.createLinearGradient(26, 102, 118, 36);
+  gradient.addColorStop(0, '#391078');
+  gradient.addColorStop(.48, '#241969');
+  gradient.addColorStop(1, '#005f80');
+  paint.fillStyle = gradient;
+  paint.fillRect(1, 1, side - 2, side - 2);
+  const image = paint.getImageData(0, 0, side, side);
+  const coverage = new Float32Array(side * side);
+  return {
+    add(x: number, y: number, z: number) {
+      const u = x / step + (side - 1) / 2, v = y / step + (side - 1) / 2;
+      const col = Math.floor(u), row = Math.floor(v);
+      const dx = u - col, dy = v - row, index = row * side + col;
+      const weight = min(1, .3 + max(0, z) * 3);
+      coverage[index] += weight * (1 - dx) * (1 - dy);
+      coverage[index + 1] += weight * dx * (1 - dy);
+      coverage[index + side] += weight * (1 - dx) * dy;
+      coverage[index + side + 1] += weight * dx * dy;
+    },
+    covers(x: number, y: number) {
+      const col = Math.floor(x / step + side / 2), row = Math.floor(y / step + side / 2);
+      return col >= 0 && col < side && row >= 0 && row < side && image.data[4 * (row * side + col) + 3] > 145;
+    },
+    render(ctx: CanvasRenderingContext2D) {
+      // Soften the contour as the point cloud turns, without blurring the dots.
+      const c = coverage;
+      for (let i = side + 1; i < c.length - side - 1; i++) {
+        const sum = 4 * c[i] + 2 * (c[i-1] + c[i+1] + c[i-side] + c[i+side])
+          + c[i-side-1] + c[i-side+1] + c[i+side-1] + c[i+side+1];
+        image.data[i * 4 + 3] = 248 * (1 - Math.exp(-sum * .16));
+      }
+      coverage.fill(0);
+      paint.putImageData(image, 0, 0);
+      ctx.globalAlpha = 1;
+      const size = side * step;
+      ctx.drawImage(layer, -size / 2, -size / 2, size, size);
+    },
+  };
+}
 
 function sceneScale(width: number, height: number) {
   return min(width / 428, height / 252);
@@ -34,15 +82,16 @@ export function createScene(ctx: CanvasRenderingContext2D) {
   const { points, nodes } = makeBrain();
   const market = makeMarket(nodes);
   const random = generator(76);
-  const clouds = ['#7251ff', '#9682ff', '#51cfff', mint, rose].map(aura);
+  const clouds = ['#7251ff', '#9682ff', '#51cfff', '#34e9bf', '#ff719a'].map(aura);
   const stars = Array.from({length: 240}, () => ({
     x: (random() - .5) * 494, y: (random() - .5) * 280, s: random() ** 3 * 1.15 + .22,
   }));
   let time = 0, offset = 0, shockTime = -10, direction = 1, signalPhase = 0;
   let origin = { x: 0, y: 0 };
-  const view = { yaw: -.42, pitch: .17, volatility: 40, hover: null as {x: number; y: number} | null };
+  const view = { dark: false, scroll: 0, yaw: -.42, pitch: .17, volatility: 40, hover: null as {x: number; y: number} | null };
   const pointer = { x: 0, y: 0, strength: 0 };
   const projected = nodes.map(() => ({ x: 0, y: 0, z: 0, intensity: 0 }));
+  let underpaint: ReturnType<typeof makeUnderpaint> | undefined;
 
   function glow(x: number, y: number, size: number, color: number, alpha: number) {
     ctx.globalAlpha = min(1, alpha);
@@ -58,6 +107,9 @@ export function createScene(ctx: CanvasRenderingContext2D) {
   function draw(dt: number) {
     const { width, height } = ctx.canvas;
     if (!width || !height) return;
+    const { dark } = view;
+    const colors = dark ? night : day;
+    const mint = dark ? '#4affd6' : '#008c79', rose = dark ? '#ff719a' : '#d72868';
     time += dt;
     const elapsed = time - shockTime;
     const energy = max(0, 1 - elapsed / 2.6);
@@ -76,15 +128,15 @@ export function createScene(ctx: CanvasRenderingContext2D) {
     const scale = sceneScale(width, height);
     ctx.setTransform(scale, 0, 0, scale, width / 2, height / 2);
     ctx.clearRect(-width / scale, -height / scale, 2 * width / scale, 2 * height / scale);
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
     for (const { x, y, s } of stars) {
       ctx.globalAlpha = .38 + .24 * sin(time * 1.6 + x);
-      ctx.fillStyle = '#a9baff';
+      ctx.fillStyle = dark ? '#a9baff' : '#7852c7';
       ctx.fillRect(x, y, s, s);
     }
 
-    const yaw = view.yaw + .28 * sin(time * .25);
-    const pitch = view.pitch + .04 * sin(time * .46);
+    const yaw = view.yaw + view.scroll * 1.24 + .28 * sin(time * .25);
+    const pitch = view.pitch + view.scroll * .33 + .04 * sin(time * .46);
     const cy = cos(yaw), sy = sin(yaw), cp = cos(pitch), sp = sin(pitch);
     const pulse = (x: number, y: number) => {
       if (!energy) return 0;
@@ -100,22 +152,12 @@ export function createScene(ctx: CanvasRenderingContext2D) {
       ctx.save();
       ctx.translate(0, 6);
       ctx.rotate(tilt);
-      for (const radius of [169, 185, 192]) {
-        ctx.beginPath();
-        ctx.ellipse(0, 0, radius, radius * depth, 0, left + PI / 2, left + 1.5 * PI);
-        ctx.lineWidth = radius === 185 ? .65 : .42;
-        ctx.strokeStyle = '#a397ff';
-        ctx.globalAlpha = front ? .42 : .18;
-        ctx.stroke();
-      }
-      for (let i = 0; i < 120; i++) {
-        const a = left + i * PI / 120;
-        const r = i % 5 ? 189 : 192;
-        ctx.beginPath();
-        ctx.moveTo(185 * sin(a), 185 * depth * cos(a));
-        ctx.lineTo(r * sin(a), r * depth * cos(a));
-        ctx.stroke();
-      }
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 176, 176 * depth, 0, left + PI / 2, left + 1.5 * PI);
+      ctx.lineWidth = .55;
+      ctx.strokeStyle = dark ? '#ac9aff' : '#6741c8';
+      ctx.globalAlpha = front ? .45 : .19;
+      ctx.stroke();
       const count = market.candles.length;
       market.candles.forEach(({open, close, wick}, i) => {
         const a = (i - offset) * tau / count - PI;
@@ -136,9 +178,15 @@ export function createScene(ctx: CanvasRenderingContext2D) {
         const high = project(max(open, close) + wick);
         const low = project(min(open, close) - wick * .85);
         const w = 1.6 + 3.4 * abs(z);
-        const color = !vol ? '#ae9fe8' : close > open ? mint : rose;
+        const middle = top + length / 2;
+        const overBrain = !dark && front && underpaint?.covers(
+          x * cos(tilt) - middle * sin(tilt), x * sin(tilt) + middle * cos(tilt) + 6,
+        );
+        const color = !vol ? '#ae9fe8' : close > open
+          ? (overBrain ? '#4affd6' : mint)
+          : (overBrain ? '#ff719a' : rose);
         const alpha = front ? .66 + .34 * z : .08 + .58 * (1 + z) ** 3;
-        glow(x, top + length / 2, 8 + length * .6, close > open ? 3 : 4, alpha * .32);
+        glow(x, middle, 8 + length * .6, close > open ? 3 : 4, alpha * .32);
         ctx.fillStyle = color;
         ctx.globalAlpha = alpha * .85;
         ctx.fillRect(x - .47, high, .94, low - high);
@@ -148,8 +196,8 @@ export function createScene(ctx: CanvasRenderingContext2D) {
       ctx.restore();
     }
     orbit(false);
-    glow(-42, -13, 154, 0, .39);
-    glow(60, -8, 126, 2, .29);
+    glow(-42, -13, 126, 0, dark ? .39 : .19);
+    glow(60, -8, 118, 2, dark ? .29 : .18);
 
     // Orthographic projection, in hundredths of the model radius.
     function transform(p: Point, out: Point) {
@@ -165,7 +213,16 @@ export function createScene(ctx: CanvasRenderingContext2D) {
       return pull;
     }
     const screen = { x: 0, y: 0, z: 0 };
-    const colors = ['#8451ff','#9e74ff','#b694ff','#9fafff','#7cd7ff','#54eeff'];
+    if (!dark) {
+      underpaint ??= makeUnderpaint();
+      for (const p of points) {
+        transform(p, screen);
+        if (screen.z < -.14) continue;
+        const scale = 1 + pulse(screen.x, screen.y) * .05;
+        underpaint.add(screen.x * scale, screen.y * scale, screen.z);
+      }
+      underpaint.render(ctx);
+    }
     for (const p of points) {
       const pull = transform(p, screen);
       const { x, y, z } = screen;
@@ -173,8 +230,8 @@ export function createScene(ctx: CanvasRenderingContext2D) {
       const wave = pulse(x, y);
       const brightness = p.light * min(1, .37 + 1.4 * z) + pull * .15;
       const size = .55 + .65 * brightness + wave * .22;
-      ctx.globalAlpha = min(1, .04 + .7 * brightness + wave * .15);
-      ctx.fillStyle = wave > .22 ? '#ff709e' : colors[max(0, min(5, Math.floor(3 + (x - .48 * y) / 39)))];
+      ctx.globalAlpha = min(1, .04 + (dark ? .7 : .86) * brightness + wave * .15);
+      ctx.fillStyle = wave > .22 ? rose : colors[max(0, min(5, Math.floor(3 + (x - .48 * y) / 39)))];
       ctx.fillRect(x + x * wave * .05, y + y * wave * .05, size, size);
     }
     projected.forEach((p, i) => {
@@ -182,7 +239,7 @@ export function createScene(ctx: CanvasRenderingContext2D) {
       p.intensity = abs(market.activity[i]) * (.45 + vol * .75) + pulse(p.x, p.y) + hover;
     });
     ctx.lineWidth = .62;
-    ctx.strokeStyle = '#a5c5ff';
+    ctx.strokeStyle = dark ? '#a5c5ff' : '#afdaff';
     projected.forEach((p, i) => {
       if (p.z < -.1) return;
       for (const {j} of market.neurons[i].links) {
@@ -195,12 +252,13 @@ export function createScene(ctx: CanvasRenderingContext2D) {
         ctx.stroke();
         if ((i + j) % 9 === 0) {
           const t = (signalPhase + i * .618) % 1;
-          dot(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t, .95, '#fffaff', .94);
+          dot(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t, 1.05, '#fffaff', .94);
         }
       }
       const r = .6 + p.intensity * 1.5 + (i % 5 === 0 ? .7 : 0);
       glow(p.x, p.y, r * 6, p.x < 0 ? 1 : 2, .72);
-      dot(p.x, p.y, r, '#f0faff', .9);
+      if (!dark) dot(p.x, p.y, r + .75, p.x > 0 ? '#38f8ff' : '#ac8bff', .9);
+      dot(p.x, p.y, r, '#f0faff', .94);
     });
     ctx.globalCompositeOperation = 'source-over';
     orbit(true);

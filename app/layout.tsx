@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import './folio.css';
+import './writing.css';
+import './navigation.css';
+import './chat.css';
 import NavSlider from '@/components/NavSlider';
 import EffectsCanvas from '@/components/EffectsCanvas';
 import ChatBubble from '@/components/ChatBubble';
@@ -19,7 +22,7 @@ export const metadata: Metadata = {
 
   title: {
     default: SITE_TITLE,
-    template: '%s | Sai Manish Reddy M',
+    template: '%s | Manish',
   },
 
   description: SITE_DESCRIPTION,
@@ -31,7 +34,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     url: SITE_URL,
-    siteName: 'Sai Manish Reddy M',
+    siteName: 'Manish',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
