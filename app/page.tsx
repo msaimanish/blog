@@ -5,95 +5,7 @@ import LossLandscape from '@/components/LossLandscape';
 import NameReveal from '@/components/NameReveal';
 import FluidText from '@/components/FluidText';
 import { ArrowDown, ArrowUpRight, ScanFace, Workflow, Layers3 } from 'lucide-react';
-
-const projects = [
-  {
-    name: 'NexCord',
-    artwork: 'nexcord',
-    type: 'Agentic AI · Incident management',
-    desc: 'Plans a fix for conflicting rooms and schedules, requests human approval, then verifies the change and records an audit trail.',
-    stack: 'Python · LangGraph · MCP · PostgreSQL · pgvector',
-    href: 'https://github.com/msaimanish/NexCord',
-    featured: true,
-  },
-  {
-    name: 'Forceboard',
-    artwork: 'forceboard',
-    type: 'Competitive programming · Developer tools',
-    desc: 'Tracks Codeforces solves against daily goals, picks an unsolved problem at your level, and shows upcoming contests.',
-    stack: 'JavaScript · Codeforces API · Vercel Functions',
-    href: 'https://forceboard.vercel.app',
-    source: 'https://github.com/msaimanish/forceboard',
-    article: '/blog/building-forceboard-with-codex',
-    featured: false,
-  },
-  {
-    name: 'GHOSTNET',
-    artwork: 'ghostnet',
-    type: 'Offline systems · Android',
-    desc: 'A prototype for connectivity drills. Android phones carry encrypted incident reports between disconnected sites and deliver them to a local coordinator.',
-    stack: 'Kotlin · Android · Python · Next.js',
-    href: 'https://ghostnet-rust.vercel.app/replay/',
-    action: 'Replay demo',
-    source: 'https://github.com/msaimanish/ghostnet',
-    article: '/blog/how-i-built-ghostnet',
-    featured: false,
-  },
-  {
-    name: 'Raid Relay',
-    artwork: 'raid-relay',
-    type: 'Agentic AI · Twitch · Interactive experiences',
-    desc: 'Turns a Twitch raid into a quest that travels between channels. Incoming viewers form a party and decide the next move together.',
-    stack: 'Python · Twitch API · EventSub · LLM APIs · Agentic AI',
-    href: 'https://github.com/msaimanish/raid-relay',
-    featured: false,
-  },
-  {
-    name: 'SIFSentinel',
-    artwork: 'sifsentinel',
-    type: 'AI · NLP · Safety intelligence',
-    desc: 'Reads incident and near-miss reports, flags serious-injury precursors, and retrieves similar cases to help prioritize risk.',
-    stack: 'Python · PyTorch · FastAPI · PostgreSQL · pgvector · Next.js · Docker',
-    href: 'https://github.com/msaimanish/sifsentinel-final',
-    featured: false,
-  },
-  {
-    name: 'ClassSense AI',
-    artwork: 'classsense',
-    type: 'Computer vision · Education',
-    desc: 'Recognizes registered students, records classroom attendance, and lets staff query the records in natural language.',
-    stack: 'Python · MediaPipe · TensorFlow · Flask · Firestore · Gemini',
-    href: 'https://github.com/msaimanish/ClassSense_AI',
-    featured: false,
-  },
-  {
-    name: 'SmartSpendAI',
-    artwork: 'smartspend',
-    type: 'Machine learning · Personal finance',
-    desc: 'Tracks spending by category, forecasts next month’s expenses, and flags unusual transactions.',
-    stack: 'Python · Flask · Firestore · scikit-learn · Chart.js',
-    href: 'https://github.com/msaimanish/smartspendai',
-    featured: false,
-  },
-  {
-    name: 'Face Recognition Attendance',
-    artwork: 'recognition',
-    type: 'Computer vision · Web application',
-    desc: 'Registers faces, verifies identities in real time, and organizes attendance logs in a searchable calendar.',
-    stack: 'Python · Flask · OpenCV · PyTorch · SQLite · Pandas',
-    href: 'https://github.com/msaimanish/face_recognition_web_app',
-    featured: false,
-  },
-  {
-    name: 'HAVANA 2025 Website',
-    artwork: 'havana',
-    type: 'Web development · Event website',
-    desc: 'Brings festival events, venue details, contacts, and downloadable rulebooks together in a multi-page event guide.',
-    stack: 'HTML · CSS · JavaScript · 3D and animation effects',
-    href: 'https://github.com/msaimanish/HAVANA-Website',
-    featured: false,
-  },
-];
+import { cgpa, projects, socialLinks } from '@/lib/portfolio';
 
 const skills = [
   {
@@ -114,14 +26,6 @@ const skills = [
     description: 'SIFSentinel brings the pieces together. FastAPI serves the model, PostgreSQL and pgvector store and retrieve incident reports, and Docker packages the application.',
     items: ['Python', 'C++', 'JavaScript', 'FastAPI', 'PostgreSQL', 'Docker', 'Kubernetes', 'Linux', 'MLflow'],
   },
-];
-
-const socialLinks = [
-  { label: 'GitHub', href: 'https://github.com/msaimanish' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/msaimanish/' },
-  { label: 'X', href: 'https://x.com/msaimanish' },
-  { label: 'Bluesky', href: 'https://bsky.app/profile/msaimanish.tech' },
-  { label: 'DevPost', href: 'https://devpost.com/msaimanish' },
 ];
 
 export default function Home() {
@@ -168,7 +72,7 @@ export default function Home() {
                     <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
                       {project.action ?? 'Open app'} <span><ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></span>
                     </a>
-                    <a href={project.source} target="_blank" rel="noreferrer" className="arrow-link">GitHub</a>
+                    <a href={project.source} target="_blank" rel="noreferrer" className="arrow-link">{project.sourceLabel ?? 'GitHub'}</a>
                     {project.article && <Link href={project.article} className="arrow-link">Build story</Link>}
                   </div>
                 ) : (
@@ -326,7 +230,7 @@ export default function Home() {
             <p>B.Tech in Computer Science · Hyderabad, India</p>
           </div>
           <div className="cgpa">
-            <strong>9.67</strong>
+            <strong>{cgpa}</strong>
             <span>/ 10.0 CGPA</span>
           </div>
         </Glass>

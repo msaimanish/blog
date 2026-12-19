@@ -71,10 +71,11 @@ Use a model identifier currently supported by your NVIDIA account and endpoint. 
 
 - Never commit `.env.local` or real API credentials.
 - Keep `NVIDIA_API_KEY` server-side; do not give it a `NEXT_PUBLIC_` prefix.
-- The chat route uses portfolio information as its reference context. Update the route's knowledge notes when portfolio facts change.
 - Before opening the assistant to significant public traffic, add and test rate limiting and abuse protection.
 
 ## Editing the site
+
+The assistant sends portfolio notes and published post titles to the model with each request. There is no vector index to rebuild. Edit `lib/portfolio.ts` for projects, CGPA and social links shared by the homepage and chat. Move `latest: true` to the newest project and use `notes` for extra detail the assistant can share. The `knowledge` block in `app/api/chat/route.ts` covers education, experience, awards and other background.
 
 - **Home/About content:** `app/page.tsx`
 - **Global colours, themes, typography, and layout styling:** `app/globals.css`
@@ -128,6 +129,7 @@ Posts are listed newest first. Publishing a post means setting `draft: false`, c
 
 ## Featured projects
 
+- **[Invoice Reviewer](https://invoice-reviewer-rose.vercel.app/)** checks supplier invoices against purchase orders and goods receipts. Review uncertain matches and export the results as CSV. [Use the GitHub template](https://github.com/msaimanish/invoice-reviewer-template).
 - **NexCord** — an agentic incident-management system that detects scheduling and resource conflicts and proposes resolution plans. Its observe–analyze–approve–execute–verify–recover workflow emphasises human approval, auditability, and recovery.
 - **SIFSentinel** — an AI/NLP safety-intelligence platform for identifying potential Serious Injury and Fatality precursors in incident and near-miss reports, using classification, precursor extraction, risk prioritisation, and semantic retrieval.
 - **ClassSense AI** — a classroom attendance and analytics application using face embeddings, cloud-backed attendance records, and natural-language analytics.
@@ -150,7 +152,7 @@ He served as Web Development Lead at G-ELECTRA Tech Club, GITAM University, from
 - GitHub: [@msaimanish](https://github.com/msaimanish)
 - LinkedIn: [msaimanish](https://www.linkedin.com/in/msaimanish/)
 - X: [@msaimanish](https://x.com/msaimanish)
-- Bluesky: [msaimanish.bsky.social](https://bsky.app/profile/msaimanish.bsky.social)
+- Bluesky: [msaimanish.tech](https://bsky.app/profile/msaimanish.tech)
 - Email: [msaimanishreddy123@gmail.com](mailto:msaimanishreddy123@gmail.com)
 
 ## Production build
@@ -193,8 +195,10 @@ Set the production branch to `main` and use feature branches for UI changes so y
 │   ├── NavSlider.tsx           # Animated page navigation
 │   └── ThemeToggle.tsx         # Light/dark mode switch
 ├── content/
-│   ├── about-me.md             # Optional assistant knowledge reference
 │   └── blog/                   # Source-controlled Markdown/MDX posts
+├── lib/
+│   ├── blog.ts                 # Published posts
+│   └── portfolio.ts            # Shared project and profile facts
 ├── public/
 │   └── AI_scientist.JPG        # Portrait used by the site
 ├── .env.example

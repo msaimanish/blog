@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { getPosts } from '@/lib/blog';
+import { cgpa, projects, socialLinks } from '@/lib/portfolio';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,57 +15,43 @@ const MAX_OUTPUT_TOKENS = 650;
 const FALLBACK_MESSAGE =
   'The portfolio assistant is temporarily unavailable. Please try again later or email Manish at msaimanishreddy123@gmail.com.';
 
+const site = 'https://www.msaimanish.tech';
+
+const projectNotes = projects.map((project) =>
+  [
+    project.latest ? `Latest project: ${project.name}` : project.name,
+    project.desc,
+    project.notes,
+    `Technology: ${project.stack}`,
+    `${project.action ?? (project.source ? 'App' : 'GitHub')}: ${project.href}`,
+    project.source && `${project.sourceLabel ?? 'GitHub'}: ${project.source}`,
+    project.article && `Build story: ${site}${project.article}`,
+  ].filter(Boolean).join('\n'),
+).join('\n\n');
+
 const knowledge = `
 IDENTITY
 Sai Manish Reddy M is a Computer Science undergraduate at GITAM
 University, Hyderabad, India. He expects to graduate in April 2028
-and has a CGPA of 9.67/10.0.
+and has a CGPA of ${cgpa}/10.0.
 
 He is interested in AI/ML engineering, agentic AI, NLP, computer
 vision, software engineering, and MLOps.
 
 PROJECTS
 
-1. SIFSentinel
-An AI/NLP-powered safety intelligence platform that identifies
-potential Serious Injury and Fatality (SIF) precursors in incident,
-near-miss, and unsafe-condition reports.
+${projectNotes}
 
-Features:
-- SIF classification and precursor extraction.
-- IOGP Life-Saving Rule mapping.
-- Risk-based prioritization of safety reports.
-- Semantic retrieval of similar historical reports.
-- Interactive safety analytics dashboard.
+IN DEVELOPMENT
 
-Technology: Python, scikit-learn, PyTorch, sentence embeddings,
-FastAPI, PostgreSQL, pgvector, Next.js, and Docker.
+ECHOES is a C++20 village simulation exploring how agents remember
+events, make plans and spread rumours. The design tracks where beliefs
+come from and supports replaying seeded scenarios.
+Project: https://github.com/msaimanish/ECHOES
 
-2. NexCord
-An agentic incident-management system designed to detect event
-scheduling and resource conflicts and propose actionable resolutions.
+HACKATHON PROJECTS
 
-Its workflow is:
-Observe -> Analyze -> Approve -> Execute -> Verify -> Recover.
-
-It incorporates human approval before consequential actions,
-execution verification, auditability, and recovery from failures.
-
-Technology: Python, LangGraph, MCP/FastMCP, PostgreSQL, and pgvector.
-
-3. ClassSense AI
-A facial-recognition-based classroom attendance and analytics system.
-It recognizes registered students, automates attendance logging,
-and provides natural-language attendance analytics.
-
-Features include multi-face detection, deep-learning face embeddings,
-student registration, confidence-based attendance marking, searchable
-records, and Gemini-powered analytics.
-
-Technology: Python, MediaPipe, TensorFlow/Keras, Flask, Firestore,
-Firebase Admin SDK, and Gemini API.
-
-4. Slidesmart
+Slidesmart
 An AI-powered educational tool built for EduHacks 2022. It converts
 long YouTube videos and text documents into concise, visually engaging
 presentation slides.
@@ -75,7 +63,7 @@ a Stable Diffusion image-generation pipeline and WebAssembly inference.
 Technology: Django, Python, HTML, CSS, AssemblyAI, Azure Text Analytics,
 and Stable Diffusion.
 
-5. tPay
+tPay
 A facial-recognition-based campus payment authentication system built
 for NewHacks 2022. It enables students to authenticate campus payments
 using facial recognition.
@@ -85,7 +73,7 @@ was trained on more than 3,000 facial images and negative samples.
 The recognition model was integrated into a Django application with
 an SQL database.
 
-6. Weed Detech
+Weed Detech
 A computer-vision web application built for Harvest Hacks that
 identifies and localizes weeds in crop images.
 
@@ -93,32 +81,8 @@ It integrates a Streamlit interface with a ConvNeXt-based detection
 pipeline that classifies plants and returns bounding boxes for weeds.
 The team used a transfer-learned model trained on Google Cloud TPUs.
 
-7. Raid Relay
-A Twitch raid experience concept developed for the Codex x TwitchCon
-Hackathon. Raid Relay focuses on fixing the first 60 seconds after a
-raid: incoming viewers often arrive in an unfamiliar channel without
-context, so the experience turns that arrival into the beginning of
-a collaborative, cross-channel quest.
-
-8. Forceboard
-Manish built Forceboard with Codex to track competitive programming
-practice. It turns Codeforces submissions into a solve heatmap and
-daily goals, recommends unsolved problems, and shows contest schedules
-and interactive 3D data structures. It uses JavaScript, the Codeforces
-API and Vercel Functions. Anyone can enter a public handle without signing in.
-Dashboard: https://forceboard.vercel.app
-Source: https://github.com/msaimanish/forceboard
-Build story: https://www.msaimanish.tech/blog/building-forceboard-with-codex
-
-9. GHOSTNET
-An offline incident-reporting prototype for connectivity exercises.
-Android phones carry encrypted and signed reports to a local coordinator
-when connectivity returns. The browser demo replays simulated handoffs
-and packet loss. Delivery is not guaranteed. Use official services for
-real emergencies.
-Replay demo: https://ghostnet-rust.vercel.app/replay/
-Source: https://github.com/msaimanish/ghostnet
-Build story: https://www.msaimanish.tech/blog/how-i-built-ghostnet
+PUBLISHED BLOG POSTS (newest first)
+${getPosts().map(({ title, slug }) => `${title} — ${site}/blog/${slug}`).join('\n')}
 
 EXPERIENCE
 
@@ -163,7 +127,7 @@ EDUCATION
 GITAM University, Hyderabad, India
 Bachelor of Technology in Computer Science.
 2024 - expected April 2028.
-CGPA: 9.67/10.0.
+CGPA: ${cgpa}/10.0.
 
 Relevant coursework:
 Data Structures, Design and Analysis of Algorithms, Operating Systems,
@@ -179,7 +143,8 @@ classical mechanics, quantum physics, and programming.
 TECHNICAL SKILLS
 
 Programming and web development:
-Python, C++, JavaScript, SQL, HTML, CSS, Next.js, Three.js, Streamlit.
+Python, C++, Kotlin, JavaScript, TypeScript, SQL, HTML, CSS, React,
+Next.js, Three.js, Streamlit, Android.
 
 AI, machine learning, and NLP:
 PyTorch, TensorFlow/Keras, scikit-learn, XGBoost, OpenCV, MediaPipe,
@@ -190,7 +155,7 @@ Agentic AI and LLMs:
 LangGraph, MCP/FastMCP, Amazon Bedrock/Nova, Gemini API.
 
 Backend and databases:
-FastAPI, Flask, Django, PostgreSQL, pgvector, Firestore.
+Node.js, FastAPI, Flask, Django, PostgreSQL, pgvector, Firestore, SQLite.
 
 MLOps, infrastructure, and cloud:
 Git, Docker, Docker Compose, Kubernetes, Linux, MLflow,
@@ -203,20 +168,8 @@ Operating Systems, and Database Management Systems.
 CONTACT AND SOCIAL LINKS
 
 Email: msaimanishreddy123@gmail.com
-GitHub: https://github.com/msaimanish
-X: https://x.com/msaimanish
-Bluesky: https://bsky.app/profile/msaimanish.bsky.social
-LinkedIn: https://www.linkedin.com/in/msaimanish/
-
-ABOUT THE ASSISTANT
-
-You are Manish's AI portfolio assistant. You are not Manish himself
-and should not pretend to be a human.
-
-The configured model identifier is nvidia/nemotron-3.5-lightning-30b-a3b.
-If asked what model is configured, you may identify it using this
-identifier. Explain that you are the portfolio assistant powered by
-that model.
+Portfolio: ${site}
+${socialLinks.map(({ label, href }) => `${label}: ${href}`).join('\n')}
 `;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
