@@ -46,24 +46,9 @@ export default function NavSlider() {
     };
   }, []);
 
-  useEffect(() => {
-    const el = nav.current;
-    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // Move the specular reflection independently of the glass and the hit targets.
-    const light = el.querySelector<HTMLElement>('.nav-light')!;
-    function move(e: PointerEvent) {
-      if (!el || e.pointerType !== 'mouse') return;
-      const r = el.getBoundingClientRect();
-      light.style.transform = `translate3d(${e.clientX - r.left}px,${e.clientY - r.top}px,0)`;
-    }
-    el.addEventListener('pointermove', move, { passive: true });
-    return () => el.removeEventListener('pointermove', move);
-  }, []);
-
   return (
     <header className={`nav-wrap${isDocked ? ' nav-wrap--docked' : ''}`}>
       <nav ref={nav} className="nav-glass" aria-label="Main navigation">
-        <span className="nav-reflection" aria-hidden="true"><span className="nav-light" /></span>
         <span className="nav-lens" style={slot(active)} aria-hidden="true"><span /></span>
         {links.map((link, index) => (
           <Link key={link.href} href={link.href} style={slot(index)}
