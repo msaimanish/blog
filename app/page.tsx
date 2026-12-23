@@ -53,7 +53,7 @@ export default function Home() {
         <div className="hero-intro">
           <NameReveal />
           <p className="hero-line">
-            <FluidText>{`I’m an ${internship.role} at ${internship.company}. I build software that turns your photos into print-ready books.`}</FluidText>
+            <FluidText>{`I’m an ${internship.role} at ${internship.company}. I build AI tools and full-stack web applications.`}</FluidText>
           </p>
           <div className="hero-actions">
             <a className="primary-action" href="#projects">Explore work <span aria-hidden="true"><ArrowDown size={16} /></span></a>
@@ -115,7 +115,7 @@ export default function Home() {
             I study Computer Science at GITAM University in Hyderabad. I’m drawn to <mark>applied AI</mark> problems where a small decision can save someone a lot of manual work.
           </p>
           <p>
-            At work, that means using computer vision to correct photos. In my own projects, it means catching invoice discrepancies and spotting scheduling conflicts before an event. I build <mark>the whole workflow</mark>, from the model and API to the screen where a person reviews the result.
+            My personal projects help people catch invoice discrepancies and spot scheduling conflicts before an event. I build <mark>the whole workflow</mark>, from the model and API to the screen where a person reviews the result.
           </p>
           <p>
             Before GITAM, I studied Mathematical &amp; Physical Sciences at the University of Toronto, where I made the <mark>Dean&apos;s List</mark> in 2023.
@@ -134,7 +134,6 @@ export default function Home() {
             <div>
               <h3>{internship.role} · {internship.company}</h3>
               <p>{internship.summary}</p>
-              <p>{internship.engineering}</p>
             </div>
           </article>
           <article>

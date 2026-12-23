@@ -314,7 +314,6 @@ html .site-shell .skill-card, html[data-theme='dark'] .site-shell .skill-card {
 .site-shell .timeline-section .timeline { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .site-shell .timeline article { display: flex; flex-direction: column; gap: 9px; align-items: start; }
 .experience-timeline { display: grid; gap: 18px; }
-.site-shell .experience-timeline article p + p { margin-top: .8em; }
 .site-shell .timeline-date { color: var(--iris); }
 
 .site-shell .cgpa strong { font: 600 clamp(36px,5vw,64px) var(--display); letter-spacing: -.08em; }

@@ -68,6 +68,7 @@ test('chat keeps local links in the tab and displays API errors', async ({ page 
   await page.goto('/');
   await page.locator('.chat-launch').click();
   await page.getByText('What has Manish built?').click();
+  await expect(page.locator('body')).not.toContainText(/StoryPop|print-ready books|album renders/i);
   const projects = page.getByRole('link', { name: 'Explore all projects' });
   await expect(projects).toHaveAttribute('href', '/#projects');
   expect(await projects.getAttribute('target')).toBeNull();

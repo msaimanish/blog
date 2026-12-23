@@ -29,7 +29,7 @@ const site = 'https://www.msaimanish.tech';
 const latest = projects.find(project => project.latest);
 const starters = new Map([
   [questions.projects, [
-    `As an ${internship.role} at ${internship.company}, Manish made it possible to review a StoryPop photo book while the photos are still uploading. [See his experience](/#experience)`,
+    `Manish is an ${internship.role} at ${internship.company}. [See his experience](/#experience)`,
     'His personal projects include these three tools.',
     projects.slice(0, 3).map(p => `- [${p.name}](${p.href}) — ${p.type}`).join('\n'),
     '[Explore all projects](/#projects)',
@@ -119,9 +119,7 @@ ${getPosts().map(({ title, slug, summary }) => `${title} — ${site}/blog/${slug
 EXPERIENCE
 
 ${internship.role} at ${internship.company} (${internship.period})
-Manish describes his internship work in his own words:
 ${internship.summary}
-${internship.engineering}
 Experience: ${site}/#experience
 
 G-ELECTRA Tech Club, GITAM University
