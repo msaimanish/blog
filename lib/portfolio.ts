@@ -1,5 +1,13 @@
 export const cgpa = '9.67';
 
+export const internship = {
+  role: 'AI Intern',
+  company: 'Smartshopz LLP',
+  period: 'Dec 2026 — Present',
+  summary: 'On StoryPop, I made photo albums arrange themselves as soon as previews are ready, so customers can review the layout while their full-resolution photos are still uploading. I also improved the face detection that turns sideways and upside-down photos upright.',
+  engineering: 'I moved large print jobs into the background, stopped the same batch from rendering twice, and added alerts for album renders that fail. I also fixed add to cart on older Android phones and made the editors save changes made just before a customer leaves.',
+};
+
 export const projects = [
   {
     name: 'NexCord',

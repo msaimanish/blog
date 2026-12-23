@@ -15,7 +15,7 @@ const SITE_TITLE =
   'Manish';
 
 const SITE_DESCRIPTION =
-  'I\'m Sai Manish Reddy M, a Computer Science undergraduate at GITAM University, Hyderabad. I build AI/ML applications, agentic AI systems, computer vision projects, and full-stack software. Explore my projects, experience, and technical writing.';
+  'Sai Manish Reddy M is an AI Intern at Smartshopz LLP and a Computer Science student at GITAM University. Explore his work in computer vision, AI agents, and full-stack engineering.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

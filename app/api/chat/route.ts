@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createChatLimiter } from '@/lib/chat-rate-limit';
 import { CHAT_LIMIT, HISTORY_LIMIT, questions } from '@/lib/chat';
 import { getPosts } from '@/lib/blog';
-import { cgpa, projects, socialLinks } from '@/lib/portfolio';
+import { cgpa, internship, projects, socialLinks } from '@/lib/portfolio';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,7 +29,8 @@ const site = 'https://www.msaimanish.tech';
 const latest = projects.find(project => project.latest);
 const starters = new Map([
   [questions.projects, [
-    'Manish builds tools for live events, finance and competitive programming.',
+    `As an ${internship.role} at ${internship.company}, Manish made it possible to review a StoryPop photo book while the photos are still uploading. [See his experience](/#experience)`,
+    'His personal projects include these three tools.',
     projects.slice(0, 3).map(p => `- [${p.name}](${p.href}) — ${p.type}`).join('\n'),
     '[Explore all projects](/#projects)',
   ].join('\n\n')],
@@ -116,6 +117,12 @@ PUBLISHED BLOG POSTS (newest first)
 ${getPosts().map(({ title, slug, summary }) => `${title} — ${site}/blog/${slug}\n${summary}`).join('\n')}
 
 EXPERIENCE
+
+${internship.role} at ${internship.company} (${internship.period})
+Manish describes his internship work in his own words:
+${internship.summary}
+${internship.engineering}
+Experience: ${site}/#experience
 
 G-ELECTRA Tech Club, GITAM University
 Former role: Web Development Lead (student club, not an internship or job)

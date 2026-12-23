@@ -71,7 +71,9 @@ test('chat keeps local links in the tab and displays API errors', async ({ page 
   const projects = page.getByRole('link', { name: 'Explore all projects' });
   await expect(projects).toHaveAttribute('href', '/#projects');
   expect(await projects.getAttribute('target')).toBeNull();
-  await expect(page.locator('.chat-markdown a').first()).toHaveAttribute('target', '_blank');
+  await expect(page.getByRole('link', { name: 'See his experience' })).toHaveAttribute('href', '/#experience');
+  await expect(page.locator('#experience article').first()).toContainText('AI Intern · Smartshopz LLP');
+  await expect(page.locator('.chat-markdown a[href^="https://"]').first()).toHaveAttribute('target', '_blank');
   await page.route('**/api/chat', route => route.fulfill({ status: 429, json: { message: 'Please wait 42 seconds.' } }));
   await page.getByLabel('Your question').fill('More details?');
   await page.getByRole('button', { name: 'Send' }).click();

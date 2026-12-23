@@ -8,7 +8,7 @@ import LocalTime from '@/components/LocalTime';
 import NameReveal from '@/components/NameReveal';
 import FluidText from '@/components/FluidText';
 import { ArrowDown, ArrowUpRight, ScanFace, Workflow, Layers3 } from 'lucide-react';
-import { cgpa, projects, socialLinks } from '@/lib/portfolio';
+import { cgpa, internship, projects, socialLinks } from '@/lib/portfolio';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
@@ -53,7 +53,7 @@ export default function Home() {
         <div className="hero-intro">
           <NameReveal />
           <p className="hero-line">
-            <FluidText>{'I build things, break things, learn new things, and occasionally make something cool.'}</FluidText>
+            <FluidText>{`I’m an ${internship.role} at ${internship.company}. I build software that turns your photos into print-ready books.`}</FluidText>
           </p>
           <div className="hero-actions">
             <a className="primary-action" href="#projects">Explore work <span aria-hidden="true"><ArrowDown size={16} /></span></a>
@@ -112,10 +112,10 @@ export default function Home() {
         </div>
         <div className="profile-copy">
           <p>
-            I&apos;m a Computer Science undergraduate at GITAM University, Hyderabad, interested in <mark>building intelligent systems</mark> that bring machine learning, software engineering, and infrastructure together.
+            I study Computer Science at GITAM University in Hyderabad. I’m drawn to <mark>applied AI</mark> problems where a small decision can save someone a lot of manual work.
           </p>
           <p>
-            I like understanding how things work—from model behavior and semantic search to the systems that keep an application reliable in production. My work spans AI-powered safety intelligence, agentic workflows, NLP, and computer vision. I enjoy <mark>building end-to-end</mark>: models, APIs, dashboards, and deployment.
+            At work, that means using computer vision to correct photos. In my own projects, it means catching invoice discrepancies and spotting scheduling conflicts before an event. I build <mark>the whole workflow</mark>, from the model and API to the screen where a person reviews the result.
           </p>
           <p>
             Before GITAM, I studied Mathematical &amp; Physical Sciences at the University of Toronto, where I made the <mark>Dean&apos;s List</mark> in 2023.
@@ -126,14 +126,21 @@ export default function Home() {
       <section className="section experience-section" id="experience">
         <div className="section-kicker">03 / EXPERIENCE</div>
         <div className="section-heading">
-          <h2>Leading by <em>building.</em></h2>
-          <p>GITAM University · Hyderabad, India</p>
+          <h2>Building for <em>real users.</em></h2>
         </div>
         <div className="timeline experience-timeline">
           <article>
+            <span className="timeline-date">{internship.period.toUpperCase()}</span>
+            <div>
+              <h3>{internship.role} · {internship.company}</h3>
+              <p>{internship.summary}</p>
+              <p>{internship.engineering}</p>
+            </div>
+          </article>
+          <article>
             <span className="timeline-date">AUG 2025 — AUG 2026</span>
             <div>
-              <h3>Web Development Lead · G-ELECTRA Tech Club</h3>
+              <h3>Web Development Lead · G-ELECTRA Tech Club, GITAM University</h3>
               <p>Led the development of two websites for technology-fest promotion, event information, and participant engagement. Collaborated on interactive 3D features and responsive web experiences, optimizing rendering performance and cross-device compatibility.</p>
             </div>
           </article>

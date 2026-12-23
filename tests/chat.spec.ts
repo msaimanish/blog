@@ -32,6 +32,8 @@ test('chat preserves context, includes post summaries and throttles before NVIDI
       calls++;
       const { messages } = JSON.parse(String(init?.body));
       expect(messages[0].content).toContain('merged contribution to Matplotlib');
+      expect(messages[0].content).toContain('AI Intern at Smartshopz LLP');
+      expect(messages[0].content).toContain('StoryPop');
       expect(messages[1].content).toHaveLength(500);
       expect(messages[2].content).toBe(answer);
       expect(messages[3].content).toMatch(/^More\?\n\n\(Reply in a warm, natural tone/);
