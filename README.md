@@ -71,11 +71,11 @@ Use a model identifier currently supported by your NVIDIA account and endpoint. 
 
 - Never commit `.env.local` or real API credentials.
 - Keep `NVIDIA_API_KEY` server-side; do not give it a `NEXT_PUBLIC_` prefix.
-- Before opening the assistant to significant public traffic, add and test rate limiting and abuse protection.
+- Each server instance allows 10 model requests per Vercel client IP and 60 total per rolling minute. Other hosts share a single 10-request bucket. Starter answers run locally and do not count. In-memory limits reset on cold starts. Use a shared limiter or edge rules for a deployment-wide quota.
 
 ## Editing the site
 
-The assistant sends portfolio notes and published post titles to the model with each request. There is no vector index to rebuild. Edit `lib/portfolio.ts` for projects, CGPA and social links shared by the homepage and chat. Move `latest: true` to the newest project and use `notes` for extra detail the assistant can share. The `knowledge` block in `app/api/chat/route.ts` covers education, experience, awards and other background.
+The assistant sends portfolio notes and published post titles and summaries to the model with each request. There is no vector index to rebuild. Edit `lib/portfolio.ts` for projects, CGPA and social links shared by the homepage and chat. Move `latest: true` to the newest project and use `notes` for extra detail the assistant can share. The `knowledge` block in `app/api/chat/route.ts` covers education, experience, awards and other background.
 
 - **Home/About content:** `app/page.tsx`
 - **Global colours, themes, typography, and layout styling:** `app/globals.css`
@@ -125,7 +125,7 @@ Share an idea, code example, experiment, or lesson learned.
 | `tags` | Topic labels |
 | `draft` | Set to `true` to hide a post from the public listing |
 
-Posts are listed newest first. Publishing a post means setting `draft: false`, committing the file, and pushing it to the connected Git repository. Vercel can then rebuild and deploy the site automatically.
+Posts are listed newest first. The sitemap uses the publication date unless you supply an `updated` date (YYYY-MM-DD) in the front matter. Publishing a post means setting `draft: false`, committing the file, and pushing it to the connected Git repository. Vercel can then rebuild and deploy the site automatically.
 
 ## Featured projects
 
@@ -154,6 +154,10 @@ He served as Web Development Lead at G-ELECTRA Tech Club, GITAM University, from
 - X: [@msaimanish](https://x.com/msaimanish)
 - Bluesky: [msaimanish.tech](https://bsky.app/profile/msaimanish.tech)
 - Email: [msaimanishreddy123@gmail.com](mailto:msaimanishreddy123@gmail.com)
+
+## Checks
+
+Run `npm run lint`, `npm run build`, then `npm test`. Install the test browser once with `npx playwright install chromium`, or use `PLAYWRIGHT_CHANNEL=chrome npm test` with an existing Chrome installation. Tests start a local production server with NVIDIA credentials disabled.
 
 ## Production build
 

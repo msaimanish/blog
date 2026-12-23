@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   description: 'Notes on machine learning, systems, experiments, and lessons from building software.',
   alternates: { canonical: 'https://www.msaimanish.tech/blog' },
   openGraph: {
+    images: ['/opengraph-image'],
     title: 'Blog',
     description: 'Notes on machine learning, systems, experiments, and lessons from building software.',
     url: 'https://www.msaimanish.tech/blog',

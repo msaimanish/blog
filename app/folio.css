@@ -88,11 +88,11 @@ html[data-theme='dark'] .name-letter:nth-child(4) { --base: #bb95ff; }
 html[data-theme='dark'] .name-letter:nth-child(5) { --base: #a4afff; }
 html[data-theme='dark'] .name-letter:nth-child(6) { --base: #68f4dd; }
 
-/* The front face sits above a beveled rim and a shaded, extruded side. */
+/* The front face sits above a beveled rim and a shaded, extruded side.
+   Keep it flat: Firefox drops clipped text gradients inside nested 3D layers. */
 .name-letter > span {
   display: block;
   position: relative;
-  transform-style: preserve-3d;
   color: var(--edge);
   text-shadow:
     -.004em .006em var(--base), -.008em .012em var(--base),
@@ -112,7 +112,6 @@ html[data-theme='dark'] .name-letter:nth-child(6) { --base: #68f4dd; }
     linear-gradient(158deg, var(--top) 17%, var(--base) 54%, var(--bottom) 84%);
   background-clip: text;
   -webkit-text-stroke: .005em #ffffff63;
-  transform: translateZ(.012em);
 }
 .signature { position: absolute; left: .04em; bottom: -.185em; width: 96%; overflow: visible; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {

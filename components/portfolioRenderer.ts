@@ -76,7 +76,10 @@ export function mount(controller: AbortController) {
     for (const tile of tiles) delete tile.wrapper.dataset.ready;
   }, { once: true });
 
+  let localStarted = false;
   async function localRenderer() {
+    if (localStarted || signal.aborted) return;
+    localStarted = true;
     busy = false;
     render = undefined;
     try {
@@ -101,6 +104,7 @@ export function mount(controller: AbortController) {
     const worker = new Worker(new URL('./portfolio.worker.ts', import.meta.url));
     signal.addEventListener('abort', () => worker.terminate(), { once: true });
     function fallback() {
+      worker.onmessage = worker.onerror = null;
       worker.terminate();
       void localRenderer();
     }

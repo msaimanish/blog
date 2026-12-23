@@ -6,7 +6,7 @@ export const projects = [
     notes: 'The incident workflow for live events is Observe → Analyze → Approve → Execute → Verify → Recover. A self-hosted FastMCP server provides tools, and pgvector supports semantic retrieval.',
     artwork: 'nexcord',
     type: 'Agentic AI · Incident management',
-    desc: 'Plans a fix for conflicting rooms and schedules, requests human approval, then verifies the change and records an audit trail.',
+    desc: 'Detects conflicting rooms and schedules, proposes a fix for human approval, then verifies the change and records an audit trail.',
     stack: 'Python · LangGraph · MCP · PostgreSQL · pgvector',
     href: 'https://github.com/msaimanish/NexCord',
     featured: true,

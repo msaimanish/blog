@@ -332,6 +332,10 @@ html[data-theme=dark] .chat-dock .chat-panel {
   .chat-starters { margin-top: 4px; gap: 4px; }
   .chat-starters button { min-height: 43px; }
 }
+@media (max-width: 440px) {
+  .chat-dock .chat-launch { width: 48px; }
+  .chat-launch .chat-label { display: none; }
+}
 @media (max-width: 600px) {
   .chat-compose textarea { font-size: 16px; }
   .chat-starters button { font-size: 13px; }

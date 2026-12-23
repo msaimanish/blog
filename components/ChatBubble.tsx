@@ -13,8 +13,20 @@ import ChatBot from './ChatBot';
 type Turn = {
   question: string;
   answer?: string;
+  error?: string;
   status: 'pending' | 'answered' | 'failed' | 'stopped';
 };
+
+function isExternal(href?: string) {
+  if (!href) return false;
+  try {
+    const url = new URL(href, window.location.href);
+    return ['http:', 'https:'].includes(url.protocol) &&
+      ![window.location.origin, 'https://www.msaimanish.tech', 'https://msaimanish.tech'].includes(url.origin);
+  } catch {
+    return false;
+  }
+}
 
 const starters = [
   { question: questions.projects, Icon: Boxes },
@@ -81,7 +93,7 @@ const Reply = memo(function Reply({ text }: { text: string }) {
           skipHtml
           components={{
             a: ({ href, children }) => (
-              <a href={href} target={href?.startsWith('mailto:') ? undefined : '_blank'} rel="noreferrer">{children}</a>
+              <a href={href} target={isExternal(href) ? '_blank' : undefined} rel="noreferrer">{children}</a>
             ),
             img: () => null,
           }}
@@ -223,10 +235,13 @@ export default function ChatBubble() {
         body: JSON.stringify({ messages }),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error('Chat unavailable');
       const { message } = await response.json();
       if (typeof message !== 'string' || !message.trim()) throw new Error('Empty reply');
-      if (!controller.signal.aborted) setTurns([...previous, { question, status: 'answered', answer: message }]);
+      if (controller.signal.aborted) return;
+      const turn: Turn = response.ok
+        ? { question, status: 'answered', answer: message }
+        : { question, status: 'failed', error: message };
+      setTurns([...previous, turn]);
     } catch {
       if (!controller.signal.aborted) setTurns([...previous, { question, status: 'failed' }]);
     } finally {
@@ -277,7 +292,7 @@ export default function ChatBubble() {
               <div className="chat-content" ref={history}>
                 {!last ? <Welcome ask={ask} /> : (
                   <div className="chat-log" role="log" aria-label="Conversation" aria-live="polite">
-                    {turns.map(({ question, status, answer }, i) => (
+                    {turns.map(({ question, status, answer, error }, i) => (
                       <div className="chat-turn" key={i}>
                         <div className="chat-question">{question}</div>
                         {answer && <Reply text={answer} />}
@@ -286,7 +301,7 @@ export default function ChatBubble() {
                         )}
                         {(status === 'stopped' || status === 'failed') && (
                           <div className="chat-retry">
-                            {status === 'stopped' ? 'Reply stopped.' : 'I couldn’t reach the assistant.'}
+                            {status === 'stopped' ? 'Reply stopped.' : error ?? 'I couldn’t reach the assistant.'}
                             {i === turns.length - 1 && (
                               <button type="button" onClick={() => ask(question, true)}><RotateCcw size={14} /> Try again</button>
                             )}

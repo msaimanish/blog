@@ -9,6 +9,7 @@ export type Post = {
   slug: string;
   title: string;
   date: string; // YYYY-MM-DD
+  updated?: string;
   summary: string;
   tags: string[];
   draft: boolean;
@@ -32,6 +33,7 @@ function readPost(file: string): Post {
     slug,
     title: String(data.title || slug),
     date: toIsoDate(data.date),
+    updated: toIsoDate(data.updated),
     summary: String(data.summary || ''),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     draft: Boolean(data.draft),

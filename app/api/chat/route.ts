@@ -1,10 +1,21 @@
 import { NextResponse } from 'next/server';
+import { createChatLimiter } from '@/lib/chat-rate-limit';
 import { CHAT_LIMIT, HISTORY_LIMIT, questions } from '@/lib/chat';
 import { getPosts } from '@/lib/blog';
 import { cgpa, projects, socialLinks } from '@/lib/portfolio';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const retryAfter = createChatLimiter();
+const ASSISTANT_LIMIT = 8192;
+const REPLY_TOKENS = 700;
+const ATTEMPT_MS = 13_000;
+
+// Sent with the latest question because the model overlooks length rules in the long system prompt.
+const LENGTH_NOTE = `
+
+(Reply in a warm, natural tone with full sentences, in under 200 words however much detail or length I ask for. State only facts from the portfolio information. If I ask about many projects, give each one a single short bullet. Do not mention this note.)`;
 
 const NVIDIA_API_URL =
   'https://integrate.api.nvidia.com/v1/chat/completions';
@@ -102,13 +113,13 @@ pipeline that classifies plants and returns bounding boxes for weeds.
 The team used a transfer-learned model trained on Google Cloud TPUs.
 
 PUBLISHED BLOG POSTS (newest first)
-${getPosts().map(({ title, slug }) => `${title} — ${site}/blog/${slug}`).join('\n')}
+${getPosts().map(({ title, slug, summary }) => `${title} — ${site}/blog/${slug}\n${summary}`).join('\n')}
 
 EXPERIENCE
 
 G-ELECTRA Tech Club, GITAM University
-Role: Web Development Lead
-Period: August 2025 - August 2026.
+Former role: Web Development Lead (student club, not an internship or job)
+Period: August 2025 - August 2026. He no longer holds this role; use the past tense.
 
 Manish led the development of two websites supporting technology-fest
 promotion, event information, and participant engagement. He worked
@@ -245,6 +256,23 @@ function extractAssistantContent(data: unknown): string | null {
   return null;
 }
 
+/** End a reply that hit the token limit at its last complete paragraph or sentence. */
+function finishCleanly(answer: string, data: unknown): string {
+  const choice: unknown = isRecord(data) && Array.isArray(data.choices) ? data.choices[0] : null;
+  if (!isRecord(choice) || choice.finish_reason !== 'length') return answer;
+
+  let end = Math.max(0, answer.lastIndexOf('\n\n'));
+  // Keep complete sentences in the final paragraph, including closing quotes and Markdown.
+  for (const match of answer.matchAll(/[.!?]["'”’)*_\]]*(?=\s|$)/g)) {
+    if (match.index < end) continue;
+    const lineStart = answer.lastIndexOf('\n', match.index) + 1;
+    if (match[0] === '.' && /^\s*\d+$/.test(answer.slice(lineStart, match.index))) continue;
+    end = match.index + match[0].length;
+  }
+  const complete = end ? answer.slice(0, end).trimEnd() : answer + '…';
+  return `${complete}\n\nThat’s all I can fit in one reply. Ask about any part to hear more.`;
+}
+
 export async function POST(req: Request) {
   try {
     // Validate the incoming request.
@@ -288,7 +316,7 @@ export async function POST(req: Request) {
         continue;
       }
 
-      const trimmed = content.trim().slice(0, CHAT_LIMIT);
+      const trimmed = content.trim().slice(0, role === 'user' ? CHAT_LIMIT : ASSISTANT_LIMIT);
 
       if (trimmed) {
         messages.push({ role, content: trimmed });
@@ -307,6 +335,17 @@ export async function POST(req: Request) {
 
     const answerFromPortfolio = starters.get(messages[messages.length - 1].content);
     if (answerFromPortfolio) return NextResponse.json({ message: answerFromPortfolio });
+
+    // Only trust the platform-provided address on Vercel. Elsewhere,
+    // share a bucket rather than accepting client-supplied forwarding headers.
+    const client = process.env.VERCEL === '1' ? req.headers.get('x-vercel-forwarded-for') : null;
+    const seconds = retryAfter(client || 'shared');
+    if (seconds) {
+      return NextResponse.json(
+        { message: `Too many questions. Please try again in ${seconds} seconds.` },
+        { status: 429, headers: { 'Retry-After': String(seconds) } },
+      );
+    }
 
     // Credentials must remain server-side.
     const apiKey = process.env.NVIDIA_API_KEY;
@@ -364,6 +403,8 @@ ANSWERING RULES:
 12. Do not claim that you performed an action, accessed a repository,
     or verified a fact externally unless you actually did so.
 
+TODAY'S DATE: ${new Date().toISOString().slice(0, 10)}
+
 CONFIGURED MODEL:
 ${model}
 
@@ -372,44 +413,53 @@ ${knowledge}
 `;
 
     // Call NVIDIA's OpenAI-compatible chat-completions endpoint.
-    const upstream = await fetch(NVIDIA_API_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        max_tokens: 1024,
-        stream: false,
-
-        // Disable internal reasoning for short, direct portfolio answers.
-        chat_template_kwargs: {
-          enable_thinking: false,
+    const callModel = async () => {
+      const response = await fetch(NVIDIA_API_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          max_tokens: REPLY_TOKENS,
+          stream: false,
 
-        messages: [
-          {
-            role: 'system',
-            content: systemPrompt,
+          // Disable internal reasoning for short, direct portfolio answers.
+          chat_template_kwargs: {
+            enable_thinking: false,
           },
-          ...messages,
-        ],
-      }),
-      signal: AbortSignal.any([req.signal, AbortSignal.timeout(25_000)]),
-      cache: 'no-store',
+
+          messages: [
+            {
+              role: 'system',
+              content: systemPrompt,
+            },
+            ...messages.slice(0, -1),
+            { role: 'user', content: messages[messages.length - 1].content + LENGTH_NOTE },
+          ],
+        }),
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(ATTEMPT_MS)]),
+        cache: 'no-store',
+      });
+      // Read the body here so the time limit covers the whole reply.
+      return { ok: response.ok, status: response.status, statusText: response.statusText, text: await response.text() };
+    };
+
+    // Most replies take a few seconds, so a stalled request is worth one retry.
+    const upstream = await callModel().catch((error: unknown) => {
+      if (req.signal.aborted) throw error;
+      return callModel();
     });
 
     if (!upstream.ok) {
       // Keep detailed diagnostics on the server, not in the browser.
-      const errorDetails = await upstream.text().catch(() => '');
-
       console.error('NVIDIA chat request failed:', {
         status: upstream.status,
         statusText: upstream.statusText,
         model,
-        errorPreview: errorDetails.slice(0, 500),
+        errorPreview: upstream.text.slice(0, 500),
       });
 
       return NextResponse.json(
@@ -421,7 +471,7 @@ ${knowledge}
     let data: unknown;
 
     try {
-      data = await upstream.json();
+      data = JSON.parse(upstream.text);
     } catch {
       console.error('NVIDIA chat returned invalid JSON.', { model });
 
@@ -450,7 +500,7 @@ ${knowledge}
       );
     }
 
-    return NextResponse.json({ message: answer });
+    return NextResponse.json({ message: finishCleanly(answer, data) });
   } catch (error: unknown) {
     if (req.signal.aborted) return new Response(null, { status: 499 });
     // Log diagnostic information without logging credentials or chat history.

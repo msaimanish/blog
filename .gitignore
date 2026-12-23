@@ -32,3 +32,7 @@ pnpm-debug.log*
 
 # Local blog documentation
 /blog_documentation/
+
+# Playwright
+/test-results/
+/playwright-report/

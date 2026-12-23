@@ -1,7 +1,17 @@
+import type { Metadata } from 'next';
 import { ArrowUpRight, Mail, GitBranch, BriefcaseBusiness, CodeXml } from 'lucide-react';
 import PageArt from '@/components/PageArt';
 import CopyAddress from '@/components/CopyAddress';
 import LocalTime from '@/components/LocalTime';
+
+const description = 'Get in touch with Sai Manish Reddy M about machine learning, open source, and software projects by email or on social platforms.';
+
+export const metadata: Metadata = {
+  title: 'Contact',
+  description,
+  alternates: { canonical: '/contact' },
+  openGraph: { images: ['/opengraph-image'], type: 'website', url: '/contact', title: 'Contact Manish', description },
+};
 
 const email = 'msaimanishreddy123@gmail.com';
 const contacts = [
@@ -29,7 +39,7 @@ export default function Contact() {
           <div className="section-kicker">A GOOD CONVERSATION STARTS SOMEWHERE</div>
           <h1 className="page-title">Have something <em>in mind?</em></h1>
           <p className="page-intro">
-            I'm always happy to talk about machine learning, agentic systems, open-source projects, or an idea you can't stop thinking about.
+            I&apos;m always happy to talk about machine learning, agentic systems, open-source projects, or an idea you can&apos;t stop thinking about.
           </p>
           <div className="contact-actions">
             <a className="glass email-cta" href={`mailto:${email}`}>

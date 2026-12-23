@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import Glass from '@/components/Glass';
@@ -8,6 +9,8 @@ import NameReveal from '@/components/NameReveal';
 import FluidText from '@/components/FluidText';
 import { ArrowDown, ArrowUpRight, ScanFace, Workflow, Layers3 } from 'lucide-react';
 import { cgpa, projects, socialLinks } from '@/lib/portfolio';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const skills = [
   {
@@ -65,7 +68,7 @@ export default function Home() {
       <section className="section work-section" id="projects">
         <div className="section-kicker">01 / SELECTED WORK</div>
         <div className="section-heading">
-          <h2>Things I've been <em>building.</em></h2>
+          <h2>Things I&apos;ve been <em>building.</em></h2>
           <p>Ideas become interesting when they leave the notebook.</p>
         </div>
         <PortfolioObjects />
@@ -109,13 +112,13 @@ export default function Home() {
         </div>
         <div className="profile-copy">
           <p>
-            I'm a Computer Science undergraduate at GITAM University, Hyderabad, interested in <mark>building intelligent systems</mark> that bring machine learning, software engineering, and infrastructure together.
+            I&apos;m a Computer Science undergraduate at GITAM University, Hyderabad, interested in <mark>building intelligent systems</mark> that bring machine learning, software engineering, and infrastructure together.
           </p>
           <p>
             I like understanding how things work—from model behavior and semantic search to the systems that keep an application reliable in production. My work spans AI-powered safety intelligence, agentic workflows, NLP, and computer vision. I enjoy <mark>building end-to-end</mark>: models, APIs, dashboards, and deployment.
           </p>
           <p>
-            Before GITAM, I studied Mathematical &amp; Physical Sciences at the University of Toronto, where I made the <mark>Dean's List</mark> in 2023.
+            Before GITAM, I studied Mathematical &amp; Physical Sciences at the University of Toronto, where I made the <mark>Dean&apos;s List</mark> in 2023.
           </p>
         </div>
       </section>

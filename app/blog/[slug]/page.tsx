@@ -26,17 +26,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: post.summary,
     alternates: { canonical: url },
     openGraph: {
+      images: ['/opengraph-image'],
       type: 'article',
       url,
       title: post.title,
       description: post.summary,
       publishedTime: post.date,
       tags: post.tags,
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: post.title,
-      description: post.summary,
     },
   };
 }
@@ -63,7 +59,7 @@ export default async function BlogPost({ params }: PageProps) {
             {post.tags.map((tag) => <span className="skill-chip" key={tag}>{tag}</span>)}
           </div>
         </aside>
-        <div className="article-content"><ReactMarkdown>{post.content}</ReactMarkdown></div>
+        <div className="article-content"><ReactMarkdown components={{ h1: ({ children }) => <h2>{children}</h2> }}>{post.content}</ReactMarkdown></div>
       </div>
       <div className="article-end">— <Link href="/contact">Continue the conversation</Link></div>
     </article>

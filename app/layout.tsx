@@ -27,10 +27,6 @@ export const metadata: Metadata = {
 
   description: SITE_DESCRIPTION,
 
-  alternates: {
-    canonical: '/',
-  },
-
   openGraph: {
     type: 'website',
     url: SITE_URL,
@@ -41,8 +37,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: 'summary_large_image',
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    images: ['/opengraph-image'],
   },
 };
 
@@ -53,6 +48,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Fonts load in parallel with the stylesheet (this replaces the @import that used to sit at the top of globals.css). */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* Shared across all routes by the App Router root layout. */}
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" />
         {/* Apply the saved theme before first paint so dark-mode visitors never see a white flash. */}
         <script
