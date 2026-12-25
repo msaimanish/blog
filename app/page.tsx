@@ -53,7 +53,7 @@ export default function Home() {
         <div className="hero-intro">
           <NameReveal />
           <p className="hero-line">
-            <FluidText>{`I’m an ${internship.role} at ${internship.company}. I build AI tools and full-stack web applications.`}</FluidText>
+            <FluidText>{'I build things, break things, learn new things, and occasionally make something cool.'}</FluidText>
           </p>
           <div className="hero-actions">
             <a className="primary-action" href="#projects">Explore work <span aria-hidden="true"><ArrowDown size={16} /></span></a>
