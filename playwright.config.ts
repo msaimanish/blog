@@ -1,20 +1,12 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = 'http://127.0.0.1:3198';
-
+// Real 3D needs a real GPU, so these run in the installed Chrome, on the built site that gets published.
 export default defineConfig({
-  testDir: './tests',
-  workers: 1,
-  use: {
-    baseURL,
-    channel: process.env.PLAYWRIGHT_CHANNEL,
-    reducedMotion: 'reduce',
-    viewport: { width: 375, height: 812 },
-    isMobile: true,
-  },
-  webServer: {
-    command: 'npm start -- -H 127.0.0.1 -p 3198',
-    url: baseURL,
-    env: { NVIDIA_API_KEY: '', NVIDIA_MODEL: '' },
-  },
+  testDir: 'tests', fullyParallel: true, workers: 2, timeout: 90_000, reporter: 'list',
+  webServer: { command: 'npm run build && npm run preview', url: 'http://localhost:5198', reuseExistingServer: false },
+  use: { baseURL: 'http://localhost:5198', channel: 'chrome', launchOptions: { args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'] } },
+  projects: [
+    { name: 'desktop', testIgnore: /phone/, use: { viewport: { width: 1280, height: 720 } } },
+    { name: 'phone', testMatch: /phone/, use: { ...devices['Pixel 7'], channel: 'chrome' } },
+  ],
 });

@@ -1,0 +1,53 @@
+# Inside the Cortex
+
+The 3D site at msaimanish.tech. It began as a playground beside the previous site, which now lives in `classic/`.
+
+**Why.** The portfolio should be a place people remember. Same words, new way to move through them.
+
+**Approaches considered**
+- *Hub with live portals* (picked): easy to find things, and the portals do the navigating.
+- *One continuous descent*: most cinematic, but visitors can't jump around.
+- *Free-roam flight*: most playful, but slow for a recruiter and awkward on a phone.
+
+**What it is**
+- The particle brain and its candlestick ring are the hub. Six portals orbit it.
+- A portal is a real window: the other world is rendered through it from the visitor's viewpoint, so flying through has no cut.
+- Scroll, arrow keys or swipe moves between stops. Pushing past the last stop flies on to the next world.
+- There is no nav bar: portals, scrolling and links do the navigating. The top holds the name of the current page (opens the page list), search, and Resume (on Google Drive). A link or shortcut to a far world opens a portal in front of the visitor.
+- The six hub portals share one slow, even orbit. It rests under the pointer.
+
+| World | Made from | Holds |
+| --- | --- | --- |
+| Cortex | brain, candles, 3D name, over a frozen lake with projects caught in ice | hero |
+| Work | the ten project miniatures over dark water | projects |
+| About | a terrain drawn in strands | about, experience, open source, education |
+| Toolkit | a constellation of skills | toolkit |
+| Milestones | a canyon of giant candlesticks | awards |
+| Blog | warm paper drifting through a night study | posts, readable in place |
+| Contact | the paper plane, under Hyderabad's sky at the current hour | email and links |
+
+**Sound.** Original cinematic electronic score synthesised live with Web Audio. One clock, one key, a different arrangement per world. The visuals read the same clock.
+
+**Light.** One visible source per world (a sun, a moon, or the brain itself), one key light on the object being read (`engine/rig.ts`), softboxes for reflections (`objects/studio.ts`), and a faint glow. No light shafts, lens flare or live shadows: they cost half the frame and buried the content.
+
+**Opening.** A visit starts outside, on a dark shore, in front of one doorway (`worlds/threshold.ts`). "Step inside my mind." lights up word by word as the site loads (the home page does the introducing), and the mind gathers inside the doorway. Enter, a scroll, a swipe, a key or a click on the doorway flies through it, and all of them run the same `enter` step in `main.ts`. Links to other worlds put that world in the doorway instead.
+
+**Speed.** Budget: under 10 ms a frame at 1440x900 on a base M1. Packed-float targets, a small glow chain (`engine/post.ts`), all portal views redrawn every frame at the size they appear (fewer per frame only if the machine can't keep up), no CSS blur over the canvas. Each world's resolution is measured once while loading, so a heavy one never softens the rest; if it must drop later, it changes inside a portal, where it can't be seen.
+
+**The frozen lake.** Home stands on black ice (`objects/frost.ts`): mountains, crystals lit from their roots, snow, northern lights that stand behind the peaks and dim behind the greeting, and a true reflection. Cracks and frost are drawn once into a texture while loading, so the ice costs a few lookups. A shock to the brain runs out through the cracks in red. Three blocks of ice each hold a project; a click shatters one and flies to it in Work, and it freezes over again.
+
+**Portal names.** Solid letters around each rim (`objects/word.ts`), over the far portals and under the near ones, with nothing painted behind them. The real buttons sit on top, invisible until focused, for hands, keys and screen readers.
+
+**Touch.** Everything on show responds. The brain follows the original site: point to stir it, drag to turn it, click to send a red shock through it while the stock races. The portrait's beads part, scatter and heal. Each model has its own trick (`since` in `objects/miniatures.ts`). Scenery shares one pointer ray and one tap ring (`REACH` in `engine/shared.ts`). Hidden things can't be hit.
+
+**Finding things.** One search box (`ui/finder.ts`) covers pages, posts and every stop. Visited pages and read posts are remembered in the visitor's own browser. An open post has its own address, `#/notes/<slug>/read`.
+
+**One thing at a time.** Objects arrive as you reach them, so nothing sits behind the words.
+
+**Rules**
+- Copy is carried over word for word. Interface labels are the only new text.
+- Works by keyboard, touch and with reduced motion. A plain text view holds everything.
+- Nothing here writes to the blog repo.
+- Nothing loads from other servers. The letters used in 3D (the name and the seven page titles) are baked into `content/letters.json`, because three's font loader fetches a script from a CDN.
+
+**Not included:** the AI chat (it needs the blog's server and key), and deployment.

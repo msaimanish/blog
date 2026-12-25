@@ -1,13 +1,13 @@
 # Dependencies
-/node_modules/
+node_modules/
 
 # Next.js build output
-/.next/
+.next/
 /out/
 /build/
 
 # Vercel local project configuration
-/.vercel/
+.vercel/
 
 # Environment variables and secrets
 .env*
@@ -28,11 +28,14 @@ pnpm-debug.log*
 *.tsbuildinfo
 
 # Test and coverage output
-/coverage/
+coverage/
 
 # Local blog documentation
 /blog_documentation/
 
 # Playwright
-/test-results/
-/playwright-report/
+test-results/
+playwright-report/
+
+# 3D site build output
+/dist/

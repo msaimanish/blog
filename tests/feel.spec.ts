@@ -1,0 +1,150 @@
+import { expect, test, type Page } from '@playwright/test';
+import { aim, open, reaches, state } from './helpers';
+
+const ready = async (page: Page, hash = '') => { await page.goto('/' + hash); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); };
+const inside = async (page: Page, world: string) => {
+  await reaches(page, world);
+  await expect(page.locator('#gate')).toBeHidden(); await expect(page.locator('#gate')).toHaveCSS('visibility', 'hidden');
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'open');
+};
+const brain = (page: Page) => page.evaluate(() => { const e = (window as any).playground.engine, v = e.world.brain.getWorldPosition(e.camera.position.clone()).project(e.camera); return { x: (v.x * .5 + .5) * innerWidth, y: (.5 - v.y * .5) * innerHeight }; });
+
+test('scrolling in from the opening leaves the opening behind', async ({ page }) => {
+  await ready(page); await page.mouse.move(600, 300);
+  for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+  await inside(page, 'cortex');
+  await page.waitForTimeout(700); await page.mouse.wheel(0, -400); await page.waitForTimeout(400);
+  expect((await state(page)).world).toBe('cortex');
+});
+test('a key walks in, to the place the address names', async ({ page }) => {
+  await ready(page, '#/about'); await page.keyboard.press('ArrowDown'); await inside(page, 'about');
+});
+test('nothing is needed from other servers', async ({ page }) => {
+  const outside: string[] = []; page.on('request', r => { if (/^http/.test(r.url()) && !r.url().includes('localhost')) outside.push(r.url()); });
+  await open(page); expect(outside).toEqual([]);
+});
+for (const [width, height] of [[1440, 900], [1024, 700], [820, 1180]]) test(`the name stays put wherever the pointer goes at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await open(page); await page.waitForTimeout(3000);
+  for (const [x, y] of [[width - 60, 30], [10, 10], [width - 5, height - 5], [5, height - 5]]) {
+    await page.mouse.move(x, y); await page.waitForTimeout(1300);
+    const seen = await page.evaluate(() => {
+      const e = (window as any).playground.engine, n = e.world.lettering; let l = 9, r = -9; n.updateWorldMatrix(true, true);
+      for (const { mesh: m } of n.letters) { const b = m.geometry.boundingBox; for (const px of [b.min.x, b.max.x]) for (const py of [b.min.y, b.max.y]) for (const pz of [b.min.z, b.max.z]) { const v = b.min.clone().set(px, py, pz).applyMatrix4(m.matrixWorld).project(e.camera); l = Math.min(l, v.x); r = Math.max(r, v.x); } }
+      const h = document.querySelector('#hero')!.getBoundingClientRect(); return { l: (l * .5 + .5) * innerWidth, r: (r * .5 + .5) * innerWidth, hl: h.left, hr: h.right };
+    });
+    expect(seen.l, `left edge, pointer at ${x},${y}`).toBeGreaterThan(8); expect(seen.hl).toBeGreaterThan(8);
+    expect(seen.r).toBeLessThan(width); expect(seen.hr).toBeLessThan(width);
+  }
+});
+test('clicking the brain shocks it red and stirs the stock', async ({ page }) => {
+  await open(page); await page.waitForTimeout(1500);
+  // The tape's position wraps at every candle, so add up its steps.
+  await page.evaluate(() => { const b = (window as any).playground.engine.world.brain, was = b.tick; let last = b.phase; b.run = 0; b.tick = function (...a: unknown[]) { was.apply(b, a); b.run += (b.phase - last + 1) % 1; last = b.phase; }; });
+  const read = () => page.evaluate(() => { const w = (window as any).playground.engine.world; return { phase: w.brain.run, energy: w.brain.energy, flare: w.flare.material.uniforms.uP.value }; });
+  const a = await read(); await page.waitForTimeout(1000); const b = await read();
+  expect(b.phase - a.phase, 'the tape runs on its own').toBeGreaterThan(1);
+  const at = await brain(page); await page.mouse.move(at.x, at.y, { steps: 3 }); await page.mouse.click(at.x, at.y); await page.waitForTimeout(350);
+  const c = await read(); expect(c.energy).toBeGreaterThan(.5); expect(c.flare).toBeGreaterThan(.2);
+  await page.waitForTimeout(650); expect((await read()).phase - c.phase, 'and races after a shock').toBeGreaterThan(2.5);
+});
+test('what moves inside every portal is drawn every frame', async ({ page }) => {
+  await open(page); await page.waitForTimeout(1500);
+  const n = await page.evaluate(() => {
+    const e = (window as any).playground.engine, count: Record<string, number> = {}; e.frozen = true; e.windows = 6;
+    for (const p of e.world.exits) { const was = p.capture; p.capture = function (...a: unknown[]) { count[p.to] = (count[p.to] ?? 0) + 1; return was.apply(p, a); }; }
+    for (let i = 0; i < 30; i++) e.step(1 / 60); return Object.values(count);
+  });
+  expect(n).toEqual([30, 30, 30, 30, 30, 30]);
+});
+test('the portrait parts around the pointer, scatters on a click and heals', async ({ page }) => {
+  await open(page, '#/about'); await page.waitForTimeout(800);
+  const at = await page.evaluate(() => { const e = (window as any).playground.engine, v = e.world.portrait.mesh.getWorldPosition(e.camera.position.clone()).project(e.camera); return { x: (v.x * .5 + .5) * innerWidth, y: (.5 - v.y * .5) * innerHeight }; });
+  const moved = () => page.evaluate(() => (window as any).playground.engine.world.portrait.moved);
+  await page.mouse.move(at.x - 60, at.y); await page.mouse.move(at.x, at.y, { steps: 8 }); await expect.poll(moved).toBeGreaterThan(.08);
+  await page.mouse.click(at.x, at.y); await expect.poll(moved, { intervals: [60] }).toBeGreaterThan(.4);
+  await page.mouse.move(1250, 700); await expect.poll(moved, { timeout: 12_000 }).toBeLessThan(.01);
+});
+test('every model answers a tap in its own way', async ({ page }) => {
+  await open(page);
+  const still = await page.evaluate(() => {
+    const e = (window as any).playground.engine, dull: string[] = []; let n = 0; e.frozen = true;
+    for (const w of e.worlds.values()) w.scene.traverse((f: any) => {
+      if (!Array.isArray(f.parts) || !f.parts.length || !('since' in f)) return; n++;
+      const pose = (s: number) => { for (const p of f.parts) p(5, 0, s); let out = ''; f.traverse((o: any) => { out += [...o.position.toArray(), o.quaternion.x, o.quaternion.y, o.quaternion.z, ...o.scale.toArray()].map((x: number) => x.toFixed(3)); }); return out; };
+      if ([.2, .45, .8].every(s => pose(s) === pose(99))) dull.push(w.name + ':' + (f.kind ?? f.uuid));
+    });
+    return { n, dull };
+  });
+  expect(still.n).toBeGreaterThan(15); expect(still.dull).toEqual([]);
+});
+test('only what is on show can be pointed at', async ({ page }) => {
+  await open(page, '#/work/ghostnet'); await reaches(page, 'work', 'ghostnet'); await page.waitForTimeout(900);
+  const found = new Set<string>();
+  for (let y = 120; y < 700; y += 95) for (let x = 60; x < 1260; x += 150) { await page.mouse.move(x, y); await page.waitForTimeout(24); found.add(await page.evaluate(() => (window as any).playground.engine.hovered?.userData.touch.label ?? '')); }
+  found.delete(''); expect([...found]).toEqual(['GHOSTNET']);
+});
+test('the portals turn again after the pointer leaves the window', async ({ page }) => {
+  await open(page); await page.waitForTimeout(2600);
+  const at = await aim(page, 'Work'); await page.mouse.move(at.x, at.y, { steps: 4 }); await page.waitForTimeout(300);
+  await page.evaluate(() => document.documentElement.dispatchEvent(new PointerEvent('pointerleave')));
+  expect(await page.evaluate(() => (window as any).playground.engine.hovered)).toBeNull();
+});
+test('search finds posts, projects and pages', async ({ page }) => {
+  await open(page); await page.keyboard.press('/');
+  const box = page.locator('#finder'); await expect(box).toBeVisible();
+  await expect(box.locator('[aria-current=page]')).toContainText('Home');
+  await page.keyboard.type('conformal zzz'); await expect(box.locator('.found')).toContainText('No matches');
+  await box.locator('input').fill('nexcord'); await expect(box.locator('.on')).toContainText('NexCord');
+  await page.keyboard.press('Enter'); await expect(box).toBeHidden(); await reaches(page, 'work', 'nexcord');
+  await page.click('.find'); await box.locator('input').fill('matplotlib'); await box.getByRole('button', { name: /First.*Matplotlib/i }).first().click();
+  await expect(page.locator('#reader h1')).toContainText('Matplotlib');
+});
+test('the Blog page searches posts only', async ({ page }) => {
+  await open(page, '#/notes'); await page.getByRole('button', { name: 'Search posts' }).click();
+  await expect(page.locator('#finder [data-hit]')).toHaveCount(5); await expect(page.locator('#finder h2')).toHaveText(['Posts']);
+});
+test('a post has its own address, and Back closes it', async ({ page }) => {
+  await open(page, '#/notes/how-i-built-ghostnet/read');
+  await expect(page.locator('#reader h1')).toContainText('GHOSTNET', { timeout: 10_000 });
+  await page.locator('#reader nav button').first().click(); await expect(page.locator('#reader h1')).not.toContainText('GHOSTNET');
+  await page.keyboard.press('Escape'); await expect(page.locator('#reader')).toBeHidden(); await expect(page).not.toHaveURL(/read$/);
+  await page.keyboard.press('ArrowDown'); await page.locator('#panel [data-read]').first().click(); await expect(page).toHaveURL(/read$/);
+  await page.goBack(); await expect(page.locator('#reader')).toBeHidden(); expect((await state(page)).world).toBe('notes');
+});
+test('every portal is named in solid letters, with nothing painted behind them', async ({ page }) => {
+  await open(page); await page.waitForTimeout(4200);
+  const names = await page.evaluate(() => (window as any).playground.engine.world.exits.map((p: any) => ({ to: p.to, shown: p.word.shown, visible: p.word.visible })));
+  expect(names).toHaveLength(6); for (const n of names) { expect(n.shown, n.to).toBeGreaterThan(.9); expect(n.visible).toBe(true); }
+  for (const b of await page.locator('#labels button').all()) { await expect(b).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)'); expect((await b.textContent())!.length).toBeGreaterThan(3); }
+  await page.locator('#labels button').first().focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe('none');
+});
+const block = (page: Page, i: number) => page.evaluate(i => { const e = (window as any).playground.engine, v = e.world.frozen[i].ice.getWorldPosition(e.camera.position.clone()).project(e.camera); return { x: (v.x * .5 + .5) * innerWidth, y: (.5 - v.y * .5) * innerHeight }; }, i);
+test('a block of ice names its project, breaks at a click, and leads there', async ({ page }) => {
+  await open(page); await page.waitForTimeout(3600);
+  for (const i of [0, 1, 2]) { const at = await block(page, i); await page.mouse.move(at.x, at.y, { steps: 4 }); await expect(page.locator('#hint')).toContainText(['NexCord', 'Invoice', 'GHOSTNET'][i], { ignoreCase: true }); }
+  const at = await block(page, 1); await page.mouse.move(at.x, at.y, { steps: 4 }); await page.waitForTimeout(150); await page.mouse.click(at.x, at.y); await page.waitForTimeout(250);
+  expect(await page.evaluate(() => { const f = (window as any).playground.engine.world.frozen[1]; return { ice: f.ice.visible, chips: f.chips.visible }; })).toEqual({ ice: false, chips: true });
+  await reaches(page, 'work', 'invoice-reviewer');
+  await page.keyboard.press('Escape'); await reaches(page, 'cortex'); await page.waitForTimeout(600);
+  await expect.poll(() => page.evaluate(() => (window as any).playground.engine.world.frozen[1].ice.visible), { timeout: 8000 }).toBe(true);
+});
+test('breaking the ice never pulls a visitor back who has already left', async ({ page }) => {
+  await open(page); await page.waitForTimeout(3600);
+  const at = await block(page, 0); await page.mouse.move(at.x, at.y, { steps: 4 }); await page.waitForTimeout(150); await page.mouse.click(at.x, at.y);
+  await page.evaluate(() => { location.hash = '#/about'; }); await reaches(page, 'about'); await page.waitForTimeout(1500);
+  expect(await state(page)).toMatchObject({ world: 'about', flying: false });
+});
+test('the doorway has no second name hiding behind the first', async ({ page }) => {
+  await ready(page); expect(await page.evaluate(() => (window as any).playground.engine.world.door.word)).toBeNull();
+});
+test('drifting balls trail the pointer instead of snapping to it', async ({ page }) => {
+  await ready(page); await page.mouse.move(100, 300); await page.waitForTimeout(1500);
+  // The wake they follow must lag well behind a quick move, and still arrive.
+  const seen = await page.evaluate(() => {
+    const e = (window as any).playground.engine, u = e.world.scene.children.find((o: any) => o.isPoints).material.uniforms, gap = () => u.uWakeD.value.angleTo(u.uRayD.value); e.frozen = true;
+    e.renderer.domElement.dispatchEvent(new PointerEvent('pointermove', { clientX: 1100, clientY: 400, bubbles: true, pointerId: 1 }));
+    for (let i = 0; i < 12; i++) e.step(1 / 60); const early = gap(); for (let i = 0; i < 240; i++) e.step(1 / 60); return { early, late: gap() };
+  });
+  expect(seen.early).toBeGreaterThan(.1); expect(seen.late).toBeLessThan(.02);
+});

@@ -1,0 +1,132 @@
+import { DirectionalLight, Euler, Group, PerspectiveCamera, SphereGeometry, Mesh, MeshBasicMaterial, Vector3, type Object3D, type WebGLRenderer } from 'three';
+import { Portal } from '../engine/portal';
+import { G, damp, reduced, smooth, tau } from '../engine/shared';
+import { World } from '../engine/world';
+import { Brain } from '../objects/brain';
+import { Name, halo } from '../objects/lettering';
+import { Frozen, Lake, bake, cold, crystals, lights, ridges, snow } from '../objects/frost';
+import { beads, sky } from '../objects/scenery';
+import { projects } from '../content/portfolio';
+import { MAP, ORDER } from './map';
+
+export class Cortex extends World {
+  first = true;
+  name = 'cortex'; title = 'Home'; accent = '#9160ff';
+  grade = { bloom: .45, threshold: .88, vignette: .4 };
+  lighting = { key: '#fff1e0', power: 1.7 };
+  stage = new Group();
+  brain: Brain;
+  lettering: Name | null = null;
+  anchor = new Vector3();
+  /** The orbit: one slow, even turn, with the six portals spaced equally. */
+  private angle = 0; private speed = 0; private extra = 0; private held = 0; private waiting = false; private R = 5.5; private tilt = .46;
+  private lantern = halo('#7a5cff', 9, .3); private flare = halo('#ff2238', 11, 0);
+  /** Everything that stands on the frozen lake. */
+  private ground = new Group(); private lake = new Lake(); private crown: Group; private flakes: Object3D; private frozen: Frozen[] = [];
+  onOpen?: (slug: string) => void; onNear?: (name: string | null) => void;
+  private hit = new Mesh(new SphereGeometry(1, 20, 14), new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  private born = -1; private near = 0; private feel = new Vector3(0, 0, 9);
+  onShock?: () => void;
+  onLetter?: (i: number) => void;
+
+  constructor(low: boolean) {
+    super();
+    this.scene.add(sky({ top: '#05040d', mid: '#161a3d', low: '#0b0d1f', a: '#2b1d7a', b: '#0d5a55', strength: .1, glow: '#1d2150', glowAt: [.35, .02, -1], glowSize: 7, stars: .55, last: true }));
+    this.brain = new Brain(low ? 24000 : 42000);
+    this.brain.scale.setScalar(2.2);
+    this.lantern.position.set(0, .2, -3); this.flare.position.set(0, .1, -2.6); this.stage.add(this.brain, this.lantern, this.flare);
+    this.crown = new Group();
+    this.crown.add(crystals([[-3.6, -3.4, 1.5, 2.5, 9], [3.9, -3.8, 1.6, 2.9, 10], [.4, -5.6, 1.9, 2.2, 10], [-6.4, -8, 1.7, 2.4, 7], [7.6, -9, 1.9, 3, 8], [-1.2, -1.2, .8, 1.1, 6], [1.9, -.9, .9, 1.3, 6]]));
+    this.frozen = ([['nexcord', 1.02], ['invoice-reviewer', .95], ['ghostnet', .9]] as const).map(([slug, size], i) => {
+      const name = projects.find(p => p.artwork === slug)!.name;
+      return new Frozen(slug, name, slug, size, i + 2, { enter: () => this.onNear?.(name), leave: () => this.onNear?.(null), open: () => this.onOpen?.(slug) });
+    });
+    this.ground.add(ridges(), lights(), this.lake, this.crown, crystals([[15, -20, 3, 4.4, 9], [4, -31, 3.4, 3.6, 8]], 21), ...this.frozen);
+    this.scene.add(this.stage, this.ground, beads(low ? 26 : 40, [40, 16, 14], [0, 3, -8]), this.flakes = snow(low ? 260 : 620, [44, 20, 34], [0, 3, -6]));
+    const key = new DirectionalLight('#fff3e6', 1.2); key.position.set(-5, 4, 8);
+    const rim = new DirectionalLight('#7b5cff', 1.1); rim.position.set(6, -2, -4);
+    this.scene.add(key, rim);
+    this.exits = ORDER.map(id => new Portal(id, 1, MAP[id].a, MAP[id].b));
+    for (const p of this.exits) this.stage.add(p);
+    this.stops = [{ id: 'home', label: 'Home', focus: new Vector3(0, 0, 0), dist: 15, side: 'center' }];
+    // The brain itself: point to stir it, drag to turn it, tap to shock it.
+    this.hit.scale.set(1.16, .92, .92); this.hit.position.y = .04; this.hit.renderOrder = -1; this.brain.add(this.hit);
+    this.hit.userData.touch = {
+      label: 'Brain', ready: () => this.born >= 0, enter: () => { this.near = 1; }, leave: () => { this.near = 0; },
+      move: (at: Vector3) => { this.feel.copy(at); }, drag: (dx: number, dy: number) => this.brain.drag(dx, dy),
+      tap: (at: Vector3) => { this.brain.shock(this.brain.core.worldToLocal(at.clone()), G.uTime.value); this.onShock?.(); },
+    };
+  }
+  async load() {
+    this.lettering = await Name.make(i => this.onLetter?.(i));
+    this.scene.add(this.lettering);
+    this.touch = [this.hit, ...this.lettering.touch, ...this.frozen.map(f => f.hit)];
+  }
+  onLayout = (cam: PerspectiveCamera, tall: boolean) => {
+    const H = Math.tan(cam.fov * Math.PI / 360) * 15, W = H * cam.aspect;
+    this.R = tall ? 4.3 : 5.4; this.tilt = tall ? 1.06 : .62;
+    const x = tall ? 0 : W * .45, room = (tall ? W * .97 : W - x) * .81;
+    this.stage.scale.setScalar(Math.min(1.02, room / (this.R + 1.05), tall ? H * .4 / 4.2 : 9));
+    this.stage.position.set(x, tall ? H * .42 : H * .1, 0);
+    // Every way home looks straight at the brain.
+    this.entry.position.set(x, this.stage.position.y, 17.6);
+    // The lake lies just under the lowest portal, and its horizon crosses the middle of the view.
+    this.ground.position.y = tall ? -H * .84 : -H * .75; this.crown.position.set(x, 0, tall ? -13 : -1.5);
+    cold.uHeart.value.set(x, this.ground.position.y, this.crown.position.z - 1.5);
+    // Three blocks: spread over the lake on wide screens, in a row under the buttons on tall ones.
+    const spots = tall ? [[-.6, 3, .47], [0, 3.1, .47], [.6, 3, .47]] : [[-.17, -4.6, 1], [.66, 2.5, .7], [.01, -18, 1]];
+    this.frozen.forEach((f, i) => { const [nx, z, k] = spots[i]; f.scale.setScalar(k); f.visible = !tall || innerHeight > 760; f.position.x = nx * W * (15 - z) / 15; f.position.z = z; });
+    if (this.lettering) {
+      const w = tall ? Math.min(W * 1.62, H * .9) : Math.min(W * .74, H * 1.3), s = w / this.lettering.width;
+      this.lettering.scale.setScalar(s);
+      this.lettering.position.set(tall ? -w * .5 : -W * 14 / 15 * (1 - 2 * Math.min(56, Math.max(18, innerWidth * .04)) / innerWidth), tall ? -H * .25 : -H * .02, 1);
+      // Where the greeting falls on screen, so the lights can dim behind it.
+      const c = this.lettering.position; cold.uQuiet.value.set(((c.x + w * .16) / 14 * 15 / W) * .5 + .5, ((c.y + s * 1.02) / 14 * 15 / H) * .5 + .5, tall ? .001 : .13);
+      this.anchor.set(this.lettering.position.x + .03 * s, this.lettering.position.y - s * .5, 1.1);
+    }
+  };
+  /** The portal nearest the visitor. */
+  get focused() { return this.exits.reduce((a, b) => b.position.z > a.position.z ? b : a); }
+  turn(by: number) { this.extra += by * tau / 6; }
+  spin(dx: number) { this.angle -= dx * .005; this.speed = Math.max(-1.6, Math.min(1.6, -dx * .16)); this.held = .12; }
+  /** Seen from the doorway: only the brain, gathering. The rest appears once you are inside. */
+  wait() { this.waiting = true; this.lettering!.visible = false; }
+  private since = -1;
+  prepare(renderer: WebGLRenderer) { bake(renderer); }
+  before(renderer: WebGLRenderer, cam: PerspectiveCamera) { this.lake.reflect(renderer, this.scene, cam, [this.stage, this.lettering!, this.flakes]); }
+  protected update(time: number, dt: number, cam: PerspectiveCamera, active: boolean) {
+    if (this.since < 0) this.since = time;
+    if (active) { if (this.born < 0) { this.born = time; this.lettering!.visible = true; this.lettering!.born = time + (this.waiting ? .75 : 0); } }
+    const wait = this.waiting && this.born < 0, age = this.born < 0 ? 9 : time - this.born;
+    // The brain gathers while the visitor stands outside, or on arrival if they came straight in.
+    this.brain.material.uniforms.uForm.value = reduced.matches ? 1 : this.waiting ? smooth(time - this.since, .4, 3.6) : active || this.born >= 0 ? smooth(age, .1, 2.6) : 1;
+    this.brain.tick(time, dt, G.uMid.value);
+    this.lantern.material.uniforms.uP.value = .3 * (1 - .85 * this.brain.energy);
+    this.flare.material.uniforms.uP.value = .62 * this.brain.energy ** 1.5 * Math.min(1, (time - this.brain.material.uniforms.uShock.value) * 8);
+    const u = this.brain.material.uniforms; u.uTouchOn.value = damp(u.uTouchOn.value, this.near, 8, dt);
+    if (this.near) (u.uTouch.value as Vector3).lerp(this.brain.core.worldToLocal(v.copy(this.feel)), u.uTouchOn.value < .05 ? 1 : 1 - Math.exp(-14 * dt));
+    if (!wait) this.lettering?.tick(time, dt);
+    // The lake answers the brain: a shock runs out through its cracks, and crystals grow in as you arrive.
+    cold.uShock.value = this.brain.material.uniforms.uShock.value; cold.uEnergy.value = this.brain.energy;
+    cold.uGrow.value = reduced.matches ? 1 : this.born < 0 ? (this.waiting ? smooth(time - this.since, 1.2, 4) : 1) : Math.max(this.waiting ? 1 : 0, smooth(age, .3, 3.2));
+    this.lake.tick(dt, active);
+    for (const f of this.frozen) f.tick(time, dt, 0);
+    // It slows to a stop under the pointer, so a portal can be read and clicked, and coasts on after a drag.
+    this.held -= dt;
+    const still = reduced.matches || this.exits.some(p => p.hoverGoal > 0) || this.held > 0;
+    this.speed = damp(this.speed, still ? 0 : .085, still ? 6 : 1.1, dt);
+    const step = this.extra * (1 - Math.exp(-3.4 * dt)); this.extra -= step;
+    this.angle += step + (this.held > 0 ? 0 : this.speed * dt);
+    const n = this.exits.length;
+    this.exits.forEach((p, i) => {
+      const a = i / n * tau - this.angle + .3;
+      p.open = wait ? 0 : smooth(age, 1.9 + i * .16, 3 + i * .16);
+      p.position.set(Math.sin(a) * this.R, -Math.cos(a) * this.R * Math.sin(this.tilt), Math.cos(a) * this.R * Math.cos(this.tilt));
+      if (active) { p.lookAt(cam.position); p.quaternion.multiply(turnY(-.1 * Math.sin(a))); }
+      p.push = Math.max(p.push * (1 - 2.4 * dt), 0);
+    });
+  }
+}
+import { Quaternion } from 'three';
+const v = new Vector3(), e = new Euler(), qt = new Quaternion();
+function turnY(a: number) { return qt.setFromEuler(e.set(0, a, 0)); }

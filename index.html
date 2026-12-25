@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Manish</title>
+  <meta name="description" content="Sai Manish Reddy M is an AI Intern at Smartshopz LLP and a Computer Science student at GITAM University. Explore his work in computer vision, AI agents, and full-stack engineering." />
+  <meta name="theme-color" content="#0a0813" />
+  <link rel="canonical" href="https://www.msaimanish.tech/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Manish" />
+  <meta property="og:url" content="https://www.msaimanish.tech/" />
+  <meta property="og:title" content="Manish" />
+  <meta property="og:description" content="Sai Manish Reddy M is an AI Intern at Smartshopz LLP and a Computer Science student at GITAM University. Explore his work in computer vision, AI agents, and full-stack engineering." />
+  <meta property="og:image" content="https://www.msaimanish.tech/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/icon.png" />
+</head>
+<body data-state="loading">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="labels"></div>
+
+  <header class="top">
+    <button class="where" id="where" data-find title="All pages"><b>Home</b><span></span></button>
+    <button class="text-toggle" data-text>Text view</button>
+    <button class="find" data-find aria-label="Search" title="Search ( / )"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.4"/><path d="M12.8 12.8l4 4"/></svg></button>
+    <a class="resume" href="https://drive.google.com/file/d/1NwHeAfLlHy0C4XLX3pwSqAOSp6fMOiTP/view" target="_blank" rel="noopener noreferrer" aria-label="View resume on Google Drive (opens in a new tab)" title="View resume on Google Drive (opens in a new tab)">Resume</a>
+  </header>
+
+  <main>
+    <h1 class="sr-only">Hello, I’m Manish</h1>
+    <section class="hero" id="hero">
+      <p>I build things, break things, learn new things, and occasionally make something cool.</p>
+      <div class="links"><button class="button" data-go="work">Explore work</button><button class="plain" data-go="notes">Read field notes</button></div>
+    </section>
+    <section class="panel" id="panel" aria-live="polite"><div class="inner"></div></section>
+  </main>
+
+  <ol class="rail" id="rail" aria-label="Stops in this world"></ol>
+  <p class="local" id="local">Hyderabad, India <time data-clock></time></p>
+  <p class="hint" id="hint"></p>
+  <button class="sound" id="sound" aria-pressed="false" aria-label="Sound"><canvas width="96" height="44" aria-hidden="true"></canvas><span>Sound off</span></button>
+
+  <div class="gate" id="gate">
+    <div>
+      <p class="line"><b style="--c:#ece2ff;--i:0">Step</b> <b style="--c:#cfb8ff;--i:1">inside</b> <br /><b style="--c:#a99bff;--i:2">my</b> <b style="--c:#68f4dd;--i:3">mind.</b></p>
+      <p class="dare">Go ahead, touch everything.</p>
+      <div class="choices"><button class="button" id="enter">Enter with sound</button><button class="plain" id="quiet">Enter without sound</button></div>
+      <p class="trouble" id="trouble" hidden></p>
+    </div>
+  </div>
+
+  <dialog class="reader" id="reader" data-scroll><i class="progress" aria-hidden="true"></i><button class="close" aria-label="Close" data-close></button><article></article></dialog>
+  <dialog class="finder" id="finder" data-scroll aria-label="Search">
+    <div><label><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.4"/><path d="M12.8 12.8l4 4"/></svg><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" /></label><button class="shut" type="button">Close</button>
+    <div class="found"></div></div>
+  </dialog>
+  <div class="text" id="text" data-scroll hidden></div>
+  <noscript><p>This site needs JavaScript. The posts can be read without it, at <a href="/blog">/blog</a>.</p></noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
