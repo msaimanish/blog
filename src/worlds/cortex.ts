@@ -10,7 +10,7 @@ import { projects } from '../content/portfolio';
 import { MAP, ORDER } from './map';
 
 export class Cortex extends World {
-  first = true;
+  first = true; eager = 3.4; // one swipe, or one notch of a wheel, is enough
   name = 'cortex'; title = 'Home'; accent = '#9160ff';
   grade = { bloom: .45, threshold: .88, vignette: .4 };
   lighting = { key: '#fff1e0', power: 1.7 };
@@ -66,27 +66,35 @@ export class Cortex extends World {
     const H = Math.tan(cam.fov * Math.PI / 360) * 15, W = H * cam.aspect;
     this.R = tall ? 4.3 : 5.4; this.tilt = tall ? 1.06 : .62;
     const x = tall ? 0 : W * .45, room = (tall ? W * .97 : W - x) * .81;
-    this.stage.scale.setScalar(Math.min(1.02, room / (this.R + 1.05), tall ? H * .4 / 4.2 : 9));
-    this.stage.position.set(x, tall ? H * .42 : H * .1, 0);
+    // On tall screens the orbit fits the space between the top bar and the greeting, however short the phone.
+    const short = innerHeight < 720, unit = this.lettering?.width ?? 3.4, name = tall ? Math.min(W * 1.62, H * (short ? .74 : .9)) : Math.min(W * .74, H * 1.3), base = tall ? -H * (short ? .27 : .25) : -H * .02;
+    const top = H * (1 - 164 / innerHeight), under = base + name / unit * 2.02;
+    this.stage.scale.setScalar(Math.min(1.02, room / (this.R + 1.05), tall ? (top - under) / 9.1 : 9));
+    this.stage.position.set(x, tall ? (top + under) / 2 : H * .1, 0);
     // Every way home looks straight at the brain.
     this.entry.position.set(x, this.stage.position.y, 17.6);
     // The lake lies just under the lowest portal, and its horizon crosses the middle of the view.
     this.ground.position.y = tall ? -H * .84 : -H * .75; this.crown.position.set(x, 0, tall ? -13 : -1.5);
     cold.uHeart.value.set(x, this.ground.position.y, this.crown.position.z - 1.5);
     // Three blocks: spread over the lake on wide screens, in a row under the buttons on tall ones.
-    const spots = tall ? [[-.6, 3, .47], [0, 3.1, .47], [.6, 3, .47]] : [[-.17, -4.6, 1], [.66, 2.5, .7], [.01, -18, 1]];
+    const spots = tall ? [[-.6, 3.5, .41], [0, 3.6, .41], [.6, 3.5, .41]] : [[-.17, -4.6, 1], [.66, 2.5, .7], [.01, -18, 1]];
     this.frozen.forEach((f, i) => { const [nx, z, k] = spots[i]; f.scale.setScalar(k); f.visible = !tall || innerHeight > 760; f.position.x = nx * W * (15 - z) / 15; f.position.z = z; });
     if (this.lettering) {
-      const w = tall ? Math.min(W * 1.62, H * .9) : Math.min(W * .74, H * 1.3), s = w / this.lettering.width;
+      const w = name, s = w / this.lettering.width;
       this.lettering.scale.setScalar(s);
-      this.lettering.position.set(tall ? -w * .5 : -W * 14 / 15 * (1 - 2 * Math.min(56, Math.max(18, innerWidth * .04)) / innerWidth), tall ? -H * .25 : -H * .02, 1);
+      this.lettering.position.set(tall ? -w * .5 : -W * 14 / 15 * (1 - 2 * Math.min(56, Math.max(18, innerWidth * .04)) / innerWidth), base, 1);
       // Where the greeting falls on screen, so the lights can dim behind it.
       const c = this.lettering.position; cold.uQuiet.value.set(((c.x + w * .16) / 14 * 15 / W) * .5 + .5, ((c.y + s * 1.02) / 14 * 15 / H) * .5 + .5, tall ? .001 : .13);
       this.anchor.set(this.lettering.position.x + .03 * s, this.lettering.position.y - s * .5, 1.1);
     }
   };
-  /** The portal nearest the visitor. */
-  get focused() { return this.exits.reduce((a, b) => b.position.z > a.position.z ? b : a); }
+  /** Scrolling on always leads to the first portal, Work: the orbit brings it to the front, then in you go. */
+  private leading = -1; onLead?: (p: Portal) => void;
+  lead() { if (this.leading < 0) this.leading = G.uTime.value; }
+  exit() { this.leading = -1; }
+  /** A portal opens once there is a finished world behind it. */
+  private open = new Map<string, number>();
+  unlock(name: string) { this.open.set(name, G.uTime.value); }
   turn(by: number) { this.extra += by * tau / 6; }
   spin(dx: number) { this.angle -= dx * .005; this.speed = Math.max(-1.6, Math.min(1.6, -dx * .16)); this.held = .12; }
   /** Seen from the doorway: only the brain, gathering. The rest appears once you are inside. */
@@ -96,7 +104,7 @@ export class Cortex extends World {
   before(renderer: WebGLRenderer, cam: PerspectiveCamera) { this.lake.reflect(renderer, this.scene, cam, [this.stage, this.lettering!, this.flakes]); }
   protected update(time: number, dt: number, cam: PerspectiveCamera, active: boolean) {
     if (this.since < 0) this.since = time;
-    if (active) { if (this.born < 0) { this.born = time; this.lettering!.visible = true; this.lettering!.born = time + (this.waiting ? .75 : 0); } }
+    if (active) { if (this.born < 0) { this.born = time; this.lettering!.visible = true; this.lettering!.born = time + (this.waiting ? .3 : 0); } }
     const wait = this.waiting && this.born < 0, age = this.born < 0 ? 9 : time - this.born;
     // The brain gathers while the visitor stands outside, or on arrival if they came straight in.
     this.brain.material.uniforms.uForm.value = reduced.matches ? 1 : this.waiting ? smooth(time - this.since, .4, 3.6) : active || this.born >= 0 ? smooth(age, .1, 2.6) : 1;
@@ -117,10 +125,18 @@ export class Cortex extends World {
     this.speed = damp(this.speed, still ? 0 : .085, still ? 6 : 1.1, dt);
     const step = this.extra * (1 - Math.exp(-3.4 * dt)); this.extra -= step;
     this.angle += step + (this.held > 0 ? 0 : this.speed * dt);
+    const work = this.exits[0], led = active && this.leading >= 0 ? time - this.leading : -1;
+    if (led >= 0) work.push = 1;
+    if (active && work.push > .02) {
+      const off = Math.atan2(Math.sin(.3 - this.angle), Math.cos(.3 - this.angle)); this.extra = this.held = 0;
+      this.angle += off * (1 - Math.exp(-(led >= 0 ? 6.5 : 2.4 * work.push) * dt));
+      if (led > .12 && Math.abs(off) < .3 && work.open > .96) { this.leading = -1; this.onLead?.(work); }
+    }
     const n = this.exits.length;
     this.exits.forEach((p, i) => {
       const a = i / n * tau - this.angle + .3;
-      p.open = wait ? 0 : smooth(age, 1.9 + i * .16, 3 + i * .16);
+      const since = this.open.has(p.to) ? time - this.open.get(p.to)! : -1;
+      p.open = wait || since < 0 ? 0 : Math.max(smooth(age, .7 + i * .1, 1.6 + i * .1), i ? 0 : smooth(led, 0, .5)) * smooth(since, 0, .8);
       p.position.set(Math.sin(a) * this.R, -Math.cos(a) * this.R * Math.sin(this.tilt), Math.cos(a) * this.R * Math.cos(this.tilt));
       if (active) { p.lookAt(cam.position); p.quaternion.multiply(turnY(-.1 * Math.sin(a))); }
       p.push = Math.max(p.push * (1 - 2.4 * dt), 0);

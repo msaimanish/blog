@@ -32,6 +32,8 @@ export class UI {
     this.reader.addEventListener('close', () => { act.pause(!this.text.hidden); act.done(); });
     const bar = this.reader.querySelector<HTMLElement>('.progress')!;
     this.reader.addEventListener('scroll', () => { const r = this.reader; bar.style.scale = `${Math.min(1, r.scrollTop / Math.max(1, r.scrollHeight - r.clientHeight))} 1`; }, { passive: true });
+    // The glass buttons fill from where the pointer comes in, and drain towards where it leaves.
+    for (const b of document.querySelectorAll<HTMLElement>('.glass')) for (const type of ['pointerenter', 'pointerleave'] as const) b.addEventListener(type, e => { const r = b.getBoundingClientRect(); b.style.setProperty('--x', `${e.clientX - r.x}px`); b.style.setProperty('--y', `${e.clientY - r.y}px`); });
     tickClock(); setInterval(tickClock, 15000);
   }
 

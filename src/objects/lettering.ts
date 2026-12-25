@@ -65,7 +65,6 @@ export class Name extends Group {
       l.mesh.visible = drop > 0;
       l.mesh.position.y = l.y * .5 + fall + .035 * l.h;
       l.mesh.rotation.set(.12 * l.h + .015 * Math.sin(time * .8 + i), -.24 * l.h + .03 * Math.sin(time * .6 + i * .5), 0);
-      l.mesh.scale.y = 1 + G.uKick.value * .012;
     });
     const draw = (m: Mesh, t: number) => { const n = m.geometry.index!.count; m.geometry.setDrawRange(0, Math.floor(n * Math.min(1, Math.max(0, t)) / 60) * 60); };
     draw(this.swash, (age - 1.15) / .7);
@@ -84,9 +83,9 @@ function ink(colors: string[], width: number) {
 function stroke(d: string, scale: number, radius: number) {
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   path.setAttribute('d', d);
-  const total = path.getTotalLength(), n = Math.max(6, Math.round(total / 3));
+  const total = path.getTotalLength(), n = Math.max(6, Math.round(total / 5));
   const pts = Array.from({ length: n + 1 }, (_, i) => { const p = path.getPointAtLength(total * i / n); return new Vector3(p.x * scale, -p.y * scale, .02 * Math.sin(i * .5)); });
-  return new TubeGeometry(new CatmullRomCurve3(pts), n * 2, radius, 10);
+  return new TubeGeometry(new CatmullRomCurve3(pts), Math.round(n * 2.6), radius, 10);
 }
 
 /** The pop-art portrait as a relief of coloured beads. They part around the pointer, follow a stroke, and scatter from a tap before finding their way home. */

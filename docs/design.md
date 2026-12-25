@@ -30,7 +30,7 @@ The 3D site at msaimanish.tech. It began as a playground beside the previous sit
 
 **Light.** One visible source per world (a sun, a moon, or the brain itself), one key light on the object being read (`engine/rig.ts`), softboxes for reflections (`objects/studio.ts`), and a faint glow. No light shafts, lens flare or live shadows: they cost half the frame and buried the content.
 
-**Opening.** A visit starts outside, on a dark shore, in front of one doorway (`worlds/threshold.ts`). "Step inside my mind." lights up word by word as the site loads (the home page does the introducing), and the mind gathers inside the doorway. Enter, a scroll, a swipe, a key or a click on the doorway flies through it, and all of them run the same `enter` step in `main.ts`. Links to other worlds put that world in the doorway instead.
+**Opening.** A visit starts outside, on a dark shore, in front of one doorway (`worlds/threshold.ts`). "Step inside my mind." lights up word by word as the site loads (the home page does the introducing). Only the doorway is built before the buttons appear; the world behind it comes into view a moment later, and the other pages are built one at a time after that. Anyone who asks for a page early is taken there as soon as it is ready. Enter, a scroll, a swipe, a key or a click on the doorway flies through it, and all of them run the same `enter` step in `main.ts`. Links to other worlds put that world in the doorway instead.
 
 **Speed.** Budget: under 10 ms a frame at 1440x900 on a base M1. Packed-float targets, a small glow chain (`engine/post.ts`), all portal views redrawn every frame at the size they appear (fewer per frame only if the machine can't keep up), no CSS blur over the canvas. Each world's resolution is measured once while loading, so a heavy one never softens the rest; if it must drop later, it changes inside a portal, where it can't be seen.
 
@@ -40,7 +40,7 @@ The 3D site at msaimanish.tech. It began as a playground beside the previous sit
 
 **Touch.** Everything on show responds. The brain follows the original site: point to stir it, drag to turn it, click to send a red shock through it while the stock races. The portrait's beads part, scatter and heal. Each model has its own trick (`since` in `objects/miniatures.ts`). Scenery shares one pointer ray and one tap ring (`REACH` in `engine/shared.ts`). Hidden things can't be hit.
 
-**Finding things.** One search box (`ui/finder.ts`) covers pages, posts and every stop. Visited pages and read posts are remembered in the visitor's own browser. An open post has its own address, `#/notes/<slug>/read`.
+**Finding things.** Search (`ui/finder.ts`) opens like a portal out of its button and covers pages, posts and every stop. Each page is a round window onto its world (`Engine.portrait`), and the windows that hold a match light up while typing. The scene rests meanwhile. Visited pages and read posts are remembered in the visitor's own browser. An open post has its own address, `#/notes/<slug>/read`.
 
 **One thing at a time.** Objects arrive as you reach them, so nothing sits behind the words.
 

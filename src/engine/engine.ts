@@ -1,4 +1,4 @@
-import { CubicBezierCurve3, NoToneMapping, PerspectiveCamera, PMREMGenerator, Quaternion, Raycaster, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Object3D } from 'three';
+import { CubicBezierCurve3, NoToneMapping, PerspectiveCamera, PMREMGenerator, Quaternion, Raycaster, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Mesh, type Object3D } from 'three';
 import { G, clamp, damp, mix, reduced, smooth, spring } from './shared';
 import { Portal, throughPortal } from './portal';
 import { Post, packed } from './post';
@@ -18,6 +18,8 @@ export type Events = {
   frame(dt: number): void;
   /** A tap on nothing in particular: the scenery answers. */
   poke(): void;
+  /** Asked for a world that is still being prepared. */
+  want(name: string, at: number): void;
   audio(): { bass: number; mid: number; high: number; kick: number; note: number };
 };
 
@@ -37,7 +39,7 @@ export class Engine {
   pointer = new Vector2();
   private aim = new Vector2();
   private inside = false;
-  private down: { x: number; y: number; moved: boolean; target: Touchable | null; at: Vector3 } | null = null;
+  private down: { x: number; y: number; moved: boolean; target: Touchable | null; at: Vector3; axis?: 'x' | 'y'; ui?: boolean; v: number; when: number } | null = null;
   private point = new Vector3(); private reach = new Vector2();
   private hovered: Touchable | null = null;
   private ray = new Raycaster();
@@ -60,27 +62,56 @@ export class Engine {
   constructor(canvas: HTMLCanvasElement, private on: Events) {
     this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.toneMapping = NoToneMapping;
+    // Asking about errors makes the browser stop and wait for each shader.
+    this.renderer.debug.checkShaderErrors = false;
     this.renderer.info.autoReset = false;
     this.ratio = this.cap = Math.min(devicePixelRatio, 1.5);
   }
 
-  add(world: World) {
-    this.worlds.set(world.name, world);
+  /**
+   * Get a world ready to be seen. In the background each step waits its turn: never during a flight, and never two in one frame.
+   * Its shaders are built ahead of time, so arriving never stutters.
+   */
+  async add(world: World, quietly = false, unhurried = false) {
+    const turn = async () => { do await new Promise(r => setTimeout(r, unhurried ? 40 : quietly ? 12 : 0)); while (quietly && this.flight); };
     const pmrem = new PMREMGenerator(this.renderer);
     world.scene.environment = studio(pmrem, world.name);
     pmrem.dispose();
     world.rig = new Rig(world, world.lighting);
     world.prepare?.(this.renderer);
+    world.layout(this.camera);
+    await turn();
+    // A few kinds of surface at a time, so the page stays alive while a new visitor's browser builds them all.
+    const probe = new WebGLRenderTarget(8, 8, { ...packed }), met = new Set<unknown>(), kinds: Object3D[] = [];
+    world.scene.traverse(o => { const m = (o as Mesh).material; if (m && [m].flat().some(x => !met.has(x))) { [m].flat().forEach(x => met.add(x)); kinds.push(o); } });
+    let group: Promise<unknown>[] = [];
+    const settle = async () => { await Promise.race([Promise.all(group), new Promise(r => setTimeout(r, 1500))]); group = []; if (quietly) await turn(); };
+    for (const o of kinds) {
+      const had = this.renderer.info.programs!.length;
+      this.renderer.setRenderTarget(probe);
+      const built = this.renderer.compileAsync(o, this.camera, world.scene);
+      this.renderer.setRenderTarget(null);
+      if (this.renderer.info.programs!.length > had && group.push(built) >= (unhurried ? 1 : 5)) await settle();
+    }
+    if (group.length) await settle();
+    probe.dispose();
+    await turn();
+    this.warm(world, !quietly);
+    // The first world is the heaviest, so the others can be drawn at least as sharply without timing each one.
+    if (quietly) world.ratio = Math.min(this.cap, this.known * 1.1);
+    await turn();
+    this.worlds.set(world.name, world);
   }
+  private known = 1.5;
 
   /** Draw a world once, unseen, so its shaders and shapes are on the graphics card before anyone arrives. */
-  warm(world: World) {
+  private warm(world: World, wait: boolean) {
     const target = new WebGLRenderTarget(32, 32, { ...packed, samples: 4 }), hidden: Object3D[] = [], loose: Object3D[] = [];
     world.scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } if (o.frustumCulled) { loose.push(o); o.frustumCulled = false; } });
     world.rig!.place(this.camera, 0, 0); world.rig!.reset();
     this.renderer.setRenderTarget(target);
     this.renderer.render(world.scene, this.camera);
-    this.finish();
+    if (wait) this.finish();
     this.renderer.setRenderTarget(null);
     for (const o of hidden) o.visible = false;
     for (const o of loose) o.frustumCulled = true;
@@ -88,19 +119,24 @@ export class Engine {
   }
 
   /** Wait for the graphics card to catch up. */
-  finish() { const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+  private finish() { const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
 
   /** Time real frames of a world, and pick the sharpest picture this machine can hold steadily. */
   measure(world: World) {
-    const was = this.world; this.world = world; this.post ??= new Post(this.renderer, 4); this.resize();
+    const was = this.world; this.world = world; if (!this.post) { this.post = new Post(this.renderer, 4); this.resize(); }
+    this.post.size(innerWidth, innerHeight, this.cap);
     this.post.u.uGlow.value = .4; world.pose(0, this.camera.position, this.camera.quaternion); this.camera.updateMatrixWorld();
     const times: number[] = [];
-    for (let i = 0; i < 9; i++) { const t = performance.now(); world.before?.(this.renderer, this.camera); this.post.render(world.scene, this.camera); this.finish(); times.push(performance.now() - t); }
-    this.cost = times.sort((a, b) => a - b)[2];
+    for (let i = 0; i < 5; i++) { const t = performance.now(); world.before?.(this.renderer, this.camera); this.post.render(world.scene, this.camera); this.finish(); times.push(performance.now() - t); }
+    this.cost = times.sort((a, b) => a - b)[1];
     // Leave room in a 60 Hz frame for a portal, the page itself and whatever else is running.
     world.ratio = clamp(this.cap * Math.sqrt(5.5 / this.cost), Math.min(1, this.cap), this.cap);
-    this.world = was;
+    this.known = Math.min(this.known, world.ratio);
+    this.world = was; if (was) this.post.size(innerWidth, innerHeight, this.ratio);
   }
+  /** The same, once visitors are already watching: the frame drawn right after covers it. */
+  gauge(world: World) { return new Promise<void>(done => { this.chore = () => { this.measure(world); done(); }; }); }
+  private chore: (() => void) | null = null;
   cost = 0;
   /** The most this machine has shown it can hold. Each world is drawn as sharply as its own weight allows. */
   private cap = 1.5;
@@ -137,35 +173,36 @@ export class Engine {
   go(i: number) { this.goal = clamp(i, 0, this.world.end); }
 
   /** Continuous input, in stops. Leaning past either end opens the portal there. */
-  nudge(amount: number) {
+  nudge(amount: number, touch = false) {
     if (this.flight || this.frozen) return;
-    const w = this.world, before = this.goal, here = Math.round(w.progress);
+    // A swipe is a whole gesture, so one of them is enough to leave.
+    const w = this.world, eager = touch ? Math.max(w.eager, 3.2) : w.eager, before = this.goal, here = Math.round(w.progress);
     this.goal = clamp(this.goal + amount, Math.max(0, here - 1), Math.min(w.end, here + 1));
     this.settle = .16; this.lean = amount;
     const over = before + amount - this.goal;
     const last = here === w.end && amount > 0, first = here === 0 && amount < 0;
     const ahead = last ? this.forward() : null;
     if (ahead && Math.abs(over) > 0 && w.end - w.progress < .06) {
-      ahead.push = Math.min(1.2, ahead.push + Math.abs(over) * w.eager);
-      if (ahead.push > 1) this.travel(ahead.to, ahead.at, ahead);
+      ahead.push = Math.min(1.2, ahead.push + Math.abs(over) * eager);
+      if (ahead.push > 1) { if (w.lead) w.lead(); else this.travel(ahead.to, ahead.at, ahead); }
     } else if (first && !w.first && w.progress < .04 && Math.abs(over) > 0) {
-      this.back += Math.abs(over);
+      this.back += Math.abs(over) * (touch ? 2.2 : 1);
       if (this.back > .8) { this.back = 0; this.travel('cortex'); }
     }
   }
   private back = 0; private lean = 1;
   forward(): Portal | null {
-    const w = this.world as World & { focused?: Portal };
-    return w.focused ?? w.exits[0] ?? null;
+    return this.world.exits[0] ?? null;
   }
 
   // ---- moving between worlds
 
   travel(name: string, at = 0, portal?: Portal) {
     const to = this.worlds.get(name);
-    if (!to || this.flight) return;
+    if (this.flight) return;
+    if (!to) { this.on.want(name, at); return; }
     if (to === this.world) { this.go(at); return; }
-    this.clearHover();
+    this.clearHover(); this.down = null;
     const near = portal ?? this.world.exits.find(p => p.to === name && this.onScreen(p));
     if (reduced.matches) {
       this.flight = { phase: 'fade', t: 0, span: .5, portal: near ?? this.summon, to, at, from: new Quaternion(), into: new Quaternion() };
@@ -250,9 +287,33 @@ export class Engine {
     this.prev = Math.max(this.prev, now);
     if (this.frozen) return;
     // Follow the display's rhythm rather than each frame's jitter, so motion stays even when a frame runs late.
+    if (this.chore) { this.chore(); this.chore = null; }
+    this.portrait(raw);
     this.pace = damp(this.pace, Math.min(raw, 1 / 20), 10, Math.min(raw, 1 / 20));
     this.step(this.pace);
     this.adapt(raw);
+  }
+
+  /** A round picture of each world, for the search. */
+  pictures = new Map<string, HTMLCanvasElement>();
+  private sitters: string[] = []; private patience = 0; private eye = new PerspectiveCamera();
+  sit(name: string) { this.sitters.push(name); }
+  /** Take one now and then in a quiet moment. The frame drawn right after covers it, so nobody sees it happen. */
+  private portrait(raw: number) {
+    this.patience += raw;
+    if (!this.sitters.length || this.flight || this.down || this.patience < .5 || this.world.name === 'threshold') return;
+    this.patience = 0;
+    const w = this.worlds.get(this.sitters.shift()!)!, c = this.eye, home = w.name === 'cortex', a = this.camera.aspect;
+    w.look(c, home ? .62 : .98); c.aspect = a; c.near = .05; c.far = 420;
+    // The same view on any screen: the shorter side always covers this many degrees.
+    const half = Math.tan((home ? 30 : 40) * Math.PI / 360); c.fov = Math.atan(a < 1 ? half / a : half) * 360 / Math.PI;
+    c.updateProjectionMatrix(); c.updateMatrixWorld();
+    if (w !== this.world) { w.run(this.time, c, false); w.rig!.place(c, 0, 0); w.rig!.reset(); }
+    const u = this.post.u; u.uGlow.value = w.grade.bloom; this.post.glow.threshold.value = w.grade.threshold; u.uVignette.value = 0;
+    this.post.render(w.scene, c);
+    const from = this.renderer.domElement, side = Math.min(from.width, from.height), to = document.createElement('canvas'); to.width = to.height = 240;
+    to.getContext('2d')!.drawImage(from, (from.width - side) / 2, (from.height - side) / 2, side, side, 0, 0, 240, 240);
+    this.pictures.set(w.name, to);
   }
 
   /** Advance and draw. Tests call this directly for repeatable frames. */
@@ -278,7 +339,8 @@ export class Engine {
     const g = this.world.grade, k = this.grade, near = f?.phase === 'out' ? smooth(f.t, .1, .7) : 0;
     for (const key of ['bloom', 'threshold', 'vignette'] as const) k[key] = damp(k[key], near ? mix(g[key], f!.to.grade[key], near) : g[key], near ? 14 : 3, dt);
     const u = this.post.u;
-    u.uGlow.value = k.bloom * (1 + .1 * G.uKick.value); this.post.glow.threshold.value = k.threshold; u.uVignette.value = k.vignette;
+    u.uGlow.value = k.bloom; // steady: only the brain keeps the beat, never the name beside it
+    this.post.glow.threshold.value = k.threshold; u.uVignette.value = k.vignette;
     this.flash = f?.phase === 'out' ? smooth(f.t, .84, 1) * .16 : damp(this.flash, 0, 2.6, dt); u.uFlash.value = this.flash;
     if (f?.phase === 'out') u.uTint.value.set(f.to.accent);
     this.renderer.info.reset();
@@ -370,7 +432,7 @@ export class Engine {
   }
 
   /** How many windows are redrawn each frame. All of them, unless the machine can't keep up. */
-  windows = 6;
+  windows = this.low ? 2 : 6;
   /** Refresh the windows, so what moves inside them moves as smoothly as everything else. */
   private portals() {
     const f = this.flight, list = this.world.exits;
@@ -401,7 +463,7 @@ export class Engine {
     return p.visible && p.getWorldPosition(new Vector3()).distanceTo(this.camera.position) < 40;
   }
 
-  private pending = 0; private strain = 0;
+  private pending = 0; private strain = 0; private ease = this.low ? 0 : -1;
   /** If the machine keeps missing frames, draw a little less, and only change over inside a portal, where it can't be seen. */
   private adapt(raw: number) {
     if (raw > .25) return;
@@ -410,6 +472,8 @@ export class Engine {
     this.fps = this.frames / this.slow;
     this.slow = this.frames = 0;
     this.strain = this.fps < 50 ? this.strain + 1 : Math.max(0, this.strain - .5);
+    // Phones start light, and take on more while they have room to spare.
+    if (this.ease >= 0) { if (this.fps < 54) this.ease = -1; else if (++this.ease > 2 && this.windows < 6) { this.windows++; this.ease = 1; } }
     if (this.strain >= 2 && this.windows > 2) { this.strain = 0; this.windows = this.windows > 3 ? 3 : 2; }
     else if (this.strain >= 2 && this.ratio > .8) {
       this.strain = 0; const next = Math.max(.8, this.ratio * .82);
@@ -434,23 +498,34 @@ export class Engine {
       if (!this.down) return;
       const dx = e.clientX - this.down.x, dy = e.clientY - this.down.y;
       if (!this.down.moved && Math.hypot(dx, dy) < 6) return;
+      const finger = e.pointerType === 'touch';
+      // A swipe keeps the direction it began with, so a slanted one still counts.
+      if (finger && !this.down.axis) { this.down.axis = Math.abs(dy) > Math.abs(dx) * .8 ? 'y' : 'x'; if (this.down.axis === 'y') this.clearHover(); }
       this.down.moved = true;
+      if (finger) { const ms = Math.max(4, e.timeStamp - this.down.when); this.down.v += (dy / ms - this.down.v) * .5; this.down.when = e.timeStamp; }
       this.down.x = e.clientX; this.down.y = e.clientY;
       const touch = this.down.target?.userData.touch, drag = touch?.drag;
+      if (this.down.axis === 'y') { this.nudge(-dy / innerHeight * 2.4, true); return; }
       if (touch?.move) this.pick();
-      if (e.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx)) this.nudge(-dy / innerHeight * 2.4);
-      else if (drag) drag(dx, dy);
+      if (drag) drag(dx, dy);
       else if (!touch?.move) (this.world as World & { spin?(dx: number): void }).spin?.(dx);
     });
     el.addEventListener('pointerdown', e => {
       track(e);
       this.pick();
-      this.down = { x: e.clientX, y: e.clientY, moved: false, target: this.hovered, at: this.point.clone() };
+      this.down = { x: e.clientX, y: e.clientY, moved: false, target: this.hovered, at: this.point.clone(), v: 0, when: e.timeStamp };
+    });
+    // A swipe may begin on a button or a name: it is still a swipe.
+    addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || e.target === el || (e.target as Element).closest?.('[data-scroll]')) return;
+      this.down = { x: e.clientX, y: e.clientY, moved: false, target: null, at: this.point.clone(), ui: true, v: 0, when: e.timeStamp };
     });
     addEventListener('pointerup', e => {
       const d = this.down;
       this.down = null;
-      if (d && !d.moved && !this.flight) {
+      // A quick flick carries on a little after the finger lifts.
+      if (d?.axis === 'y' && Math.abs(d.v) > .25 && e.timeStamp - d.when < 90) this.nudge(-d.v * 130 / innerHeight * 2.4, true);
+      if (d && !d.moved && !d.ui && !this.flight) {
         // Everything nearby feels it, whether or not something was hit.
         this.ray.setFromCamera(this.pointer, this.camera);
         G.uTapO.value.copy(this.ray.ray.origin); G.uTapD.value.copy(this.ray.ray.direction); G.uTapAt.value = this.time;

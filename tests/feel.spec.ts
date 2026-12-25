@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { aim, open, reaches, state } from './helpers';
+import { aim, everything, jump, open, reaches, state } from './helpers';
 
 const ready = async (page: Page, hash = '') => { await page.goto('/' + hash); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); };
 const inside = async (page: Page, world: string) => {
@@ -48,7 +48,7 @@ test('clicking the brain shocks it red and stirs the stock', async ({ page }) =>
   await page.waitForTimeout(650); expect((await read()).phase - c.phase, 'and races after a shock').toBeGreaterThan(2.5);
 });
 test('what moves inside every portal is drawn every frame', async ({ page }) => {
-  await open(page); await page.waitForTimeout(1500);
+  await open(page); await everything(page); await page.waitForTimeout(1500);
   const n = await page.evaluate(() => {
     const e = (window as any).playground.engine, count: Record<string, number> = {}; e.frozen = true; e.windows = 6;
     for (const p of e.world.exits) { const was = p.capture; p.capture = function (...a: unknown[]) { count[p.to] = (count[p.to] ?? 0) + 1; return was.apply(p, a); }; }
@@ -65,7 +65,7 @@ test('the portrait parts around the pointer, scatters on a click and heals', asy
   await page.mouse.move(1250, 700); await expect.poll(moved, { timeout: 12_000 }).toBeLessThan(.01);
 });
 test('every model answers a tap in its own way', async ({ page }) => {
-  await open(page);
+  await open(page); await everything(page);
   const still = await page.evaluate(() => {
     const e = (window as any).playground.engine, dull: string[] = []; let n = 0; e.frozen = true;
     for (const w of e.worlds.values()) w.scene.traverse((f: any) => {
@@ -147,4 +147,37 @@ test('drifting balls trail the pointer instead of snapping to it', async ({ page
     for (let i = 0; i < 12; i++) e.step(1 / 60); const early = gap(); for (let i = 0; i < 240; i++) e.step(1 / 60); return { early, late: gap() };
   });
   expect(seen.early).toBeGreaterThan(.1); expect(seen.late).toBeLessThan(.02);
+});
+test('one notch of the wheel leaves Home for Work', async ({ page }) => {
+  await open(page); await page.waitForTimeout(500);
+  await page.mouse.wheel(0, 100); await reaches(page, 'work');
+});
+test('a page asked for before it is ready still opens', async ({ page }) => {
+  // Hold every page's own code back for a while, as a slow connection would.
+  await page.route(/assets\/contact-.*\.js/, async r => { await new Promise(d => setTimeout(d, 4000)); await r.continue(); });
+  await open(page); await jump(page, 'contact'); await reaches(page, 'contact');
+});
+test('walking in before the world is ready works, and happens once', async ({ page }) => {
+  await page.route(/assets\/work-.*\.js/, async r => { await new Promise(d => setTimeout(d, 2500)); await r.continue(); });
+  await ready(page, '#/work');
+  await page.click('#quiet'); await expect(page.locator('.dare')).toHaveText('Opening the door');
+  await inside(page, 'work');
+});
+test('the name holds still while the brain beats', async ({ page }) => {
+  await open(page);
+  const [calm, beat] = await page.evaluate(() => {
+    const e = (window as any).playground.engine; e.frozen = true;
+    const shot = (kick: number) => { e.on.audio = () => ({ bass: 0, mid: 0, high: 0, kick, note: 0 }); e.step(0); return JSON.stringify([e.world.lettering.letters.map((l: any) => l.mesh.scale.toArray()), e.post.u.uGlow.value]); };
+    return [shot(0), shot(1)];
+  });
+  expect(beat).toBe(calm);
+});
+test('the search shows every page through its window, lights the ones that match, and goes there', async ({ page }) => {
+  await open(page); await page.waitForFunction(() => (window as any).playground.engine.pictures.size === 7, null, { timeout: 40_000 });
+  await page.click('.find'); const doors = page.locator('#finder [data-door]');
+  await expect(doors).toHaveCount(7); await expect(page.locator('#finder [data-door] canvas')).toHaveCount(7);
+  await page.keyboard.type('nexcord'); await expect(page.locator('[data-door=work]')).toContainText('match'); await expect(page.locator('[data-door=contact]')).toHaveClass(/dim/);
+  await page.keyboard.press('Escape'); await expect(page.locator('#finder')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).playground.engine.frozen)).toBe(false);
+  await page.click('.find'); await page.click('[data-door=toolkit]'); await reaches(page, 'toolkit');
 });

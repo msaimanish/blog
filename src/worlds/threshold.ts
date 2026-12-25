@@ -21,7 +21,7 @@ export class Threshold extends World {
     this.door = new Portal(to, R, MAP[to].a, MAP[to].b);
     // The words in front of the door already say where it leads.
     this.door.word?.removeFromParent(); this.door.word = null;
-    this.door.detail = 1024; this.door.pace = 1.35; this.door.open = 0; this.door.position.y = R * 1.1;
+    this.door.detail = 1024; this.door.pace = 1.05; this.door.slowly = true; this.door.open = 0; this.door.position.y = R * 1.1;
     this.exits = [this.door]; this.scene.add(this.door);
     const face = this.door.face.material.uniforms;
     // Still water. Each point follows its reflected line of sight back to the doorway and shows what stands there.
@@ -56,10 +56,10 @@ export class Threshold extends World {
     this.stops = [{ id: 'door', label: 'Enter', focus: new Vector3(0, R * 1.02, 0), pitch: .035, dist: 11.4, side: 'center' }];
   }
   onLayout = (cam: PerspectiveCamera, tall: boolean) => { this.stops[0].lift = tall ? -.12 : -.16; void cam; };
-  /** Open the door once there is something to see through it. */
+  /** The door opens at once; what lies behind it comes into view when it is ready. */
   protected update(time: number) {
     if (this.born < 0) this.born = time;
-    const x = reduced.matches ? 1 : smooth(time - this.born, .1, 2.2);
+    const x = reduced.matches ? 1 : smooth(time - this.born, 0, 1.1);
     this.door.open = Math.max(.001, x);
   }
 }

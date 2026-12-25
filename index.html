@@ -25,8 +25,8 @@
   <header class="top">
     <button class="where" id="where" data-find title="All pages"><b>Home</b><span></span></button>
     <button class="text-toggle" data-text>Text view</button>
-    <button class="find" data-find aria-label="Search" title="Search ( / )"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.4"/><path d="M12.8 12.8l4 4"/></svg></button>
-    <a class="resume" href="https://drive.google.com/file/d/1NwHeAfLlHy0C4XLX3pwSqAOSp6fMOiTP/view" target="_blank" rel="noopener noreferrer" aria-label="View resume on Google Drive (opens in a new tab)" title="View resume on Google Drive (opens in a new tab)">Resume</a>
+    <button class="find glass" data-find aria-label="Search" title="Search ( / )"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lens" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b793ff"/><stop offset="1" stop-color="#4fe6c8"/></linearGradient></defs><g class="ring"><ellipse cx="10.4" cy="10.4" rx="7.2" ry="6.3"/><ellipse cx="10.4" cy="10.4" rx="6.3" ry="7.2"/></g><path d="M16 16l4.6 4.6"/></svg><span>Search</span></button>
+    <a class="resume glass" href="https://drive.google.com/file/d/1NwHeAfLlHy0C4XLX3pwSqAOSp6fMOiTP/view" target="_blank" rel="noopener noreferrer" aria-label="View resume on Google Drive (opens in a new tab)" title="View resume on Google Drive (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="sheet"><path d="M7 3.5h7l4 4v11.5a1.5 1.5 0 0 1-1.5 1.5h-9.500a1.500 1.500 0 0 1-1.500-1.500v-14a1.500 1.500 0 0 1 1.500-1.500z"/><path d="M14 3.500v4h4"/><path class="lines" d="M9 12h6M9 15.500h4"/></g></svg><span>Resume</span></a>
   </header>
 
   <main>
@@ -54,7 +54,9 @@
 
   <dialog class="reader" id="reader" data-scroll><i class="progress" aria-hidden="true"></i><button class="close" aria-label="Close" data-close></button><article></article></dialog>
   <dialog class="finder" id="finder" data-scroll aria-label="Search">
-    <div><label><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.4"/><path d="M12.8 12.8l4 4"/></svg><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" /></label><button class="shut" type="button">Close</button>
+    <i class="mouth" aria-hidden="true"></i>
+    <div class="desk"><label><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lens2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b793ff"/><stop offset="1" stop-color="#4fe6c8"/></linearGradient></defs><g class="ring"><ellipse cx="10.4" cy="10.4" rx="7.2" ry="6.3"/><ellipse cx="10.4" cy="10.4" rx="6.3" ry="7.2"/></g><path d="M16 16l4.6 4.6"/></svg><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" /></label><button class="shut" type="button">Close</button>
+    <div class="doors" role="group" aria-label="Pages"></div>
     <div class="found"></div></div>
   </dialog>
   <div class="text" id="text" data-scroll hidden></div>

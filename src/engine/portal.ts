@@ -137,6 +137,9 @@ export class Portal extends Group {
     if (to in MAP) { this.word = new Word(MAP[to as Place].title, shared.uA.value, shared.uB.value, shared.uHover, shared.uOpen); this.word.scale.setScalar(radius); this.word.visible = false; this.add(this.word); }
   }
 
+  /** Let the view come through the glass gradually the first time. */
+  slowly = false;
+
   tick(dt: number) {
     this.hover += (this.hoverGoal - this.hover) * (1 - Math.exp(-7 * dt));
     const u = this.face.material.uniforms, f = this.frame.material.uniforms;
@@ -204,7 +207,7 @@ export class Portal extends Group {
     const u = this.face.material.uniforms;
     u.tWorld.value = this.target.texture;
     u.uCapture.value.copy(crop).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
-    u.uReady.value = 1;
+    u.uReady.value = this.slowly ? Math.min(1, u.uReady.value + .03) : 1;
     return true;
   }
 

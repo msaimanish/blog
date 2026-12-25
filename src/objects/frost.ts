@@ -257,13 +257,19 @@ export function crystals(spots: [number, number, number, number, number][], seed
 function block(seed: number) {
   const r = generator(seed), cuts = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(d => new Vector4(d[0] + (r() - .5) * .34, d[1] + (r() - .5) * .3, d[2] + (r() - .5) * .34, .82 + r() * .2));
   for (let i = 0; i < 7; i++) { const a = r() * tau, y = r() * 1.6 - .8, w = Math.sqrt(1 - y * y); cuts.push(new Vector4(Math.cos(a) * w, y, Math.sin(a) * w, 1.02 + r() * .16)); }
-  const geo = new IcosahedronGeometry(1, 14), at = geo.getAttribute('position'), nor = new Float32Array(at.count * 3), d = new Vector3(), f = (v: Vector3) => {
+  for (const c of cuts) { const k = 18 / c.w / Math.hypot(c.x, c.y, c.z); c.x *= k; c.y *= k; c.z *= k; }
+  const geo = new IcosahedronGeometry(1, 14), at = geo.getAttribute('position') as BufferAttribute, nor = new Float32Array(at.count * 3), d = new Vector3(), f = (v: Vector3) => {
     // Soft-minimum over the cutting planes gives flat faces with rounded edges.
-    let sum = 0; for (const c of cuts) sum += Math.exp(18 * (c.x * v.x + c.y * v.y + c.z * v.z) / c.w / Math.hypot(c.x, c.y, c.z)); return 18 / Math.log(sum);
+    let sum = 0; for (const c of cuts) sum += Math.exp(c.x * v.x + c.y * v.y + c.z * v.z); return 18 / Math.log(sum);
   };
   const t = new Vector3(), b = new Vector3(), e1 = new Vector3(), e2 = new Vector3(), here = new Vector3(), pt = (o: Vector3, v: Vector3) => o.copy(v).multiplyScalar(f(v));
+  // Corners that meet share one answer.
+  const met = new Map<string, number>();
   for (let i = 0; i < at.count; i++) {
-    d.fromBufferAttribute(at, i).normalize(); t.set(-d.z, .001, d.x).normalize(); b.crossVectors(d, t); pt(here, d);
+    d.fromBufferAttribute(at, i).normalize();
+    const key = `${Math.round(d.x * 1e4)},${Math.round(d.y * 1e4)},${Math.round(d.z * 1e4)}`, twin = met.get(key);
+    if (twin !== undefined) { at.copyAt(i, at, twin); for (let k = 0; k < 3; k++) nor[i * 3 + k] = nor[twin * 3 + k]; continue; }
+    met.set(key, i); t.set(-d.z, .001, d.x).normalize(); b.crossVectors(d, t); pt(here, d);
     pt(e1, p.copy(d).addScaledVector(t, .01).normalize()).sub(here); pt(e2, p.copy(d).addScaledVector(b, .01).normalize()).sub(here); e1.cross(e2).normalize(); if (e1.dot(d) < 0) e1.negate();
     at.setXYZ(i, here.x, here.y, here.z); e1.toArray(nor, i * 3);
   }

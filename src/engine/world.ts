@@ -102,6 +102,14 @@ export abstract class World {
   }
   onLayout?(cam: PerspectiveCamera, tall: boolean): void;
 
+  /** Stand in front of the first thing worth seeing, as its portal shows it. */
+  look(cam: PerspectiveCamera, near: number) {
+    if (this.stops.length < 2) { cam.position.copy(this.entry.position); cam.position.z *= near; cam.quaternion.copy(this.entry.quaternion); return; }
+    const { focus, yaw = 0, pitch = 0, dist } = this.stops[0];
+    cam.position.copy(focus).addScaledVector(new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), dist * near);
+    cam.quaternion.setFromRotationMatrix(new Matrix4().lookAt(cam.position, focus, up));
+  }
+
   get end() { return this.stops.length - 1; }
 
   pose(p: number, pos: Vector3, quat: Quaternion) {
@@ -138,6 +146,8 @@ export abstract class World {
   before?(renderer: WebGLRenderer, cam: PerspectiveCamera): void;
   /** How sharply this machine can draw it: pixels per CSS pixel. */
   ratio = 0;
+  /** Scrolling on from here: turn to the way out first, instead of leaving at once. */
+  lead?(): void;
   enter() {}
   exit() {}
 }

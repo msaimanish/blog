@@ -21,8 +21,12 @@ export const jump = (page: Page, place: string) => page.evaluate(p => { location
 export const state = (page: Page) => page.evaluate(() => { const { engine: e } = window.playground as Handle; return { world: e.world.name, stop: e.world.stops[e.index].id, flying: !!e.flight }; });
 export const reaches = (page: Page, world: string, stop?: string) => expect.poll(async () => { const s = await state(page); return s.flying ? 'flying' : stop ? `${s.world}/${s.stop}` : s.world; }, { timeout: 15_000 }).toBe(stop ? `${world}/${stop}` : world);
 
+/** The other worlds are built while the visitor looks around. */
+export const everything = (page: Page) => page.waitForFunction(() => (window.playground as any).engine.worlds.size === 8, null, { timeout: 40_000 });
+
 /** Visit every stop and report words that leave the screen or run under the controls. */
 export async function misfits(page: Page) {
+  await everything(page);
   return page.evaluate(async () => {
     const bad: string[] = [], { engine: e } = window.playground as Handle, worlds = (e as unknown as { worlds: Map<string, Handle['engine']['world']> }).worlds;
     const ui = document.querySelector<HTMLElement>('#panel')!, inner = ui.querySelector<HTMLElement>('.inner')!;
