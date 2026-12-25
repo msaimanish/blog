@@ -62,3 +62,34 @@ for (const [width, height] of [[390, 664], [360, 640], [412, 839]]) test(`Home k
   const [links, hint] = [(await page.locator('#hero .links').boundingBox())!, (await page.locator('#hint').boundingBox())!];
   expect(links.y + links.height).toBeLessThanOrEqual(hint.y + 2);
 });
+
+const engine = <T>(page: Page, f: (e: any) => T) => page.evaluate(`(${f})(window.playground.engine)`) as Promise<T>;
+for (const [name, width, height, dpr] of [['a phone', 390, 664, 3], ['an iPad', 820, 1106, 2], ['an iPad on its side', 1180, 746, 2]] as const) test(`the picture is sharp on ${name}`, async ({ browser }) => {
+  const page = await (await browser.newContext({ baseURL: 'http://localhost:5198', viewport: { width, height }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true })).newPage();
+  await open(page);
+  const drawn = await engine(page, e => ({ page: e.renderer.domElement.width / innerWidth, scene: e.post.target.width / innerWidth, least: e.coarsest() }));
+  expect(drawn.page).toBeCloseTo(dpr, 1); expect(drawn.scene).toBeGreaterThanOrEqual(drawn.least - .02); expect(drawn.least).toBeGreaterThan(1.05);
+  await page.context().close();
+});
+test('a battery saver never blurs the picture, and a slow phone gets a lighter one', async ({ page }) => {
+  await open(page); await engine(page, e => e.worlds.size === 8); await page.waitForFunction(() => (window.playground as any).engine.worlds.size === 8, null, { timeout: 40_000 });
+  const r = await engine(page, e => {
+    const w = e.world, top = e.finest(); e.frozen = true;
+    const run = (fps: () => number, readings: number) => { e.cap = top; w.ratio = top; w.settled = false; e.redraw(top); e.windows = 6; e.strain = e.calm = e.held = e.pending = e.slow = e.frames = 0; e.trial = null; e.spared = false; e.ease = -1; for (let i = 0; i < readings * 50; i++) e.adapt(1 / fps()); return { ratio: e.ratio, windows: e.windows }; };
+    const saver = run(() => 30, 30), slow = run(() => Math.min(60, 60 * (top * .7 / e.ratio) ** 2), 30);
+    return { top, saver, slow, least: e.coarsest() };
+  });
+  expect(r.saver).toEqual({ ratio: r.top, windows: 6 }); expect(r.slow.ratio).toBeLessThan(r.top * .9); expect(r.slow.ratio).toBeGreaterThanOrEqual(r.least - .01);
+});
+test('two fingers never move the scene, and one still does after', async ({ page }) => {
+  await open(page); await page.waitForTimeout(2500); const c = await page.context().newCDPSession(page), touch = (type: string, touchPoints: object[]) => c.send('Input.dispatchTouchEvent', { type, touchPoints } as never);
+  await touch('touchStart', [{ x: 120, y: 520, id: 1 }]); await touch('touchStart', [{ x: 120, y: 520, id: 1 }, { x: 280, y: 420, id: 2 }]);
+  for (let i = 1; i < 10; i++) await touch('touchMove', [{ x: 120, y: 520 - i * 20, id: 1 }, { x: 280, y: 420 - i * 20, id: 2 }]);
+  await touch('touchEnd', []); await page.waitForTimeout(1500); expect(await engine(page, e => [e.world.name, !!e.flight])).toEqual(['cortex', false]);
+  await swipe(page, 0, -190); await reaches(page, 'work');
+});
+test('it begins again when the phone takes the graphics away', async ({ page }) => {
+  await open(page, '#/about'); await reaches(page, 'about');
+  const again = page.waitForEvent('load'); await engine(page, e => { e.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); }); await again;
+  await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); expect(page.url()).toContain('#/about');
+});

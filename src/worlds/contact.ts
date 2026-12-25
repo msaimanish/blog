@@ -4,6 +4,7 @@ import { G, smooth } from '../engine/shared';
 import { World } from '../engine/world';
 import { Figure } from '../objects/figure';
 import { label } from '../objects/lettering';
+import { hasPlatform, platform } from '../objects/platforms';
 import { beads, clouds, sky, wave } from '../objects/scenery';
 import { contact, online, socialLinks } from '../content/panels';
 import { MAP } from './map';
@@ -49,24 +50,24 @@ export class Contact extends World {
     this.figures.push(plane); this.touch.push(plane.hit);
     this.stops.push({ id: 'write', label: 'Contact', focus: at, yaw: -.18, pitch: 0, dist: 9, side: 'left', panel: contact, accent: '#6cb8ff' });
     const mid = new Vector3(-2, 1.2, -30);
-    this.onLayout = (_cam, tall) => this.fleet.forEach((x, i) => x.at.copy(this.spots[i]).multiply(new Vector3(tall ? .74 : 1, tall ? 1.15 : 1, 1)).add(mid));
+    // Beside the words on wide screens, above them on tall ones, and closer together the less room there is.
+    this.onLayout = (cam, tall) => { const k = tall ? .84 : Math.min(1, Math.max(.72, cam.aspect / 1.85)); this.fleet.forEach((x, i) => x.at.copy(this.spots[i]).multiply(new Vector3(k, 1.02, 1)).add(mid).add(new Vector3(tall ? 0 : (k - 1) * 1.6, tall ? -.5 : 0, 0))); };
     socialLinks.forEach((l, i) => {
       const a = i / 5 * Math.PI * 2 + .3, p = mid.clone();
-      this.spots.push(new Vector3(Math.cos(a) * 2.5, Math.sin(a) * 2, Math.sin(a * 2) * .8));
-      const f = new Figure('plane', 1.25, { yaw: .2 + i * .1, label: l.label, onEnter: () => this.onPick?.(i + 1), onTap: () => { this.onPick?.(i + 21); window.open(l.href, '_blank', 'noreferrer'); } });
-      const tag = label(l.label, .4, '#fffaff'); tag.renderOrder = 5;
-      f.position.copy(p); f.here = 1; this.scene.add(f, tag); this.figures.push(f); this.touch.push(f.hit); this.fleet.push({ f, tag, at: p });
+      this.spots.push(new Vector3(Math.cos(a) * 2.6, Math.sin(a) * 2.15, Math.sin(a * 2) * .8));
+      const f = new Figure(hasPlatform(l.label) ? l.label : 'plane', 1.5, { model: hasPlatform(l.label) ? platform(l.label) : undefined, yaw: -.3 + i * .12, label: l.label, onEnter: () => this.onPick?.(i + 1), onTap: () => { this.onPick?.(i + 21); window.open(l.href, '_blank', 'noreferrer'); } });
+      const tag = label(l.label, .4, '#fffaff'); tag.renderOrder = 5; tag.userData.touch = f.hit.userData.touch; // the name is part of it
+      f.position.copy(p); f.here = 1; this.scene.add(f, tag); this.figures.push(f); this.touch.push(f.hit, tag); this.fleet.push({ f, tag, at: p });
     });
     this.stops.push({ id: 'online', label: 'Elsewhere', focus: mid, yaw: .16, dist: 9.6, side: 'right', panel: online, accent: '#c8a2ff' });
     this.leave(new Vector3(0, 1, -50), null, new Portal('cortex', 2.5, MAP.cortex.a, MAP.cortex.b));
   }
   protected update(t: number, dt: number, cam: PerspectiveCamera) {
-    // The fleet takes off, and the way home opens, only as you reach them, clear of the words before.
+    // The fleet takes off only as you reach it, clear of the words before.
     const fly = smooth(this.progress, .2, .85);
-    this.exits[0].open = smooth(this.progress, 1.25, 1.85);
     this.craft.position.y = .4 + .28 * Math.sin(t * .8); this.craft.rotation.z = .07 * Math.sin(t * .55); this.craft.rotation.x = .08 * Math.sin(t * .7);
     this.craft.visible = this.craft.position.z < Math.min(cam.position.z, 6) + 2;
     for (const f of this.figures) f.tick(t, dt, G.uKick.value);
-    this.fleet.forEach(({ f, tag, at }, i) => { f.position.set(at.x + .2 * Math.sin(t * .5 + i), at.y + .16 * Math.cos(t * .7 + i * 2), at.z); tag.position.copy(f.position).add(new Vector3(0, -.95, .4)); f.visible = tag.visible = fly > .01; f.scale.setScalar(Math.max(.001, fly)); tag.material.opacity = fly; f.here = fly; });
+    this.fleet.forEach(({ f, tag, at }, i) => { f.position.set(at.x + .2 * Math.sin(t * .5 + i), at.y + .16 * Math.cos(t * .7 + i * 2), at.z); tag.position.copy(f.position).add(new Vector3(0, -1.12, .4)); f.visible = tag.visible = fly > .01; f.scale.setScalar(Math.max(.001, fly)); tag.material.opacity = fly; f.here = fly; });
   }
 }

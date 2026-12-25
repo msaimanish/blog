@@ -50,7 +50,12 @@ ui = new UI({
   reading(slug) { const to = `#/notes/${slug}/read`; if (route().read) history.replaceState(history.state, '', to); else history.pushState({ over: true }, '', to); },
   done() { const { read } = route(); if (!read) return; if (history.state?.over) history.back(); else history.replaceState(null, '', `#/notes/${read}`); },
 });
-const finder = new Finder({ go, read: slug => ui.read(slug), worlds: () => engine?.worlds.values() ?? [], here: () => engine?.world.name, picture: name => engine?.pictures.get(name),
+/** Set while the browser takes back the step the search added to its history; runs once it has. Only one such step is ever under way, however fast the search opens and closes. */
+let settle: (() => void) | null = null;
+const finder = new Finder({
+  opened() { if (!settle && !history.state?.over) history.pushState({ over: true }, '', location.href); },
+  closed(back, then) { if (settle) { if (then) settle = then; } else if (back || !history.state?.over) then?.(); else { settle = then ?? (() => {}); history.back(); } },
+  go, read: slug => ui.read(slug), worlds: () => engine?.worlds.values() ?? [], here: () => engine?.world.name, picture: name => engine?.pictures.get(name),
   // The world holds still behind the glass.
   pause(on) { if (on || !document.querySelector('.reader[open]') && ui.text.hidden) { paused = on; if (engine) engine.frozen = on; } },
 });
@@ -58,8 +63,12 @@ const finder = new Finder({ go, read: slug => ui.read(slug), worlds: () => engin
 const touch = matchMedia('(pointer: coarse)').matches;
 let enter = () => {}, walk = (_sound: boolean) => {}, reading = route().read;
 /** Asked for before it was ready: goes there once it is. */
+let stranded = false;
 let wanted: { place: Place; stop: string | number; back: boolean } | null = null;
-function want(place: Place, stop: string | number, back = false) { if (!begun) { walk(false); return; } wanted = { place, stop, back }; ui.hint(`Opening ${MAP[place].title}`, 60); }
+function want(place: Place, stop: string | number, back = false) {
+  if (!begun) { walk(false); return; }
+  if (stranded) { location.hash = `#/${place}`; location.reload(); return; } // its files could not be fetched: a fresh start can
+  wanted = { place, stop, back }; ui.hint(`Opening ${MAP[place].title}`, 60); }
 const makers: Record<Place, (low: boolean) => Promise<World>> = {
   async cortex(low) {
     cortex = new Cortex(low); await cortex.load();
@@ -93,6 +102,7 @@ async function rest(first: Place) {
     left.splice(left.indexOf(name), 1); engine!.sit(name); finder.refresh();
     if (wanted?.place === name) { const n = wanted; wanted = null; ui.unhint(); go(n.place, n.stop, n.back); }
   }
+  if (left.length) { stranded = true; if (wanted) want(wanted.place, wanted.stop); }
 }
 
 async function boot() {
@@ -140,6 +150,13 @@ async function boot() {
   };
   outside.door.face.userData.touch = { enter: () => { outside.door.hoverGoal = 1; }, leave: () => { outside.door.hoverGoal = 0; }, tap: () => walk(true) };
   for (const b of [$('#enter'), $('#quiet')]) { b.onpointerenter = b.onfocus = () => { outside.door.hoverGoal = 1; }; b.onpointerleave = b.onblur = () => { outside.door.hoverGoal = 0; }; }
+  // Phones take the graphics away from pages left in the background. Nothing can be drawn after that, so begin again at the same address.
+  $('#scene').addEventListener('webglcontextlost', ev => {
+    ev.preventDefault(); e.halt();
+    const again = () => { let last = 0; try { last = Number(sessionStorage.getItem('lost')); sessionStorage.setItem('lost', String(Date.now())); } catch { /* private window */ }
+      if (Date.now() - last > 20_000) location.reload(); else { body.dataset.state = 'text'; ui.plain(true); $('[data-text]').hidden = true; } };
+    if (document.hidden) document.addEventListener('visibilitychange', again, { once: true }); else again();
+  });
   e.start('threshold');
   $('#enter').onclick = () => walk(true);
   $('#quiet').onclick = () => walk(false);
@@ -225,6 +242,9 @@ addEventListener('keydown', ev => {
 addEventListener('popstate', () => {
   const e = engine; if (!e) return;
   if (!begun) { location.reload(); return; } // the doorway leads where the address says
+  if (settle) { const then = settle; settle = null; if (finder.isOpen && !history.state?.over) history.pushState({ over: true }, '', location.href); then(); return; }
+  // Back closes the search, and nothing else.
+  if (finder.isOpen) { finder.hide(); return; }
   const { place, stop, read } = route();
   if (read) { ui.read(read); return; }
   if (ui.reader.open) ui.reader.close();
@@ -233,9 +253,10 @@ addEventListener('popstate', () => {
 
 boot().catch(err => {
   console.error(err);
-  engine = null;
+  const drew = !!engine?.world; engine?.halt(); engine = null; body.dataset.state = 'loading';
   const box = $('#trouble'); box.hidden = false;
-  box.innerHTML = 'This browser can’t draw the 3D version. <button id="fallback">Read the text view</button> instead.';
+  box.innerHTML = drew ? 'The 3D version didn’t finish loading. <button id="again">Try again</button> or <button id="fallback">read the text view</button>.' : 'This browser can’t draw the 3D version. <button id="fallback">Read the text view</button> instead.';
+  if (drew) $('#again').onclick = () => location.reload();
   $('#fallback').onclick = () => { body.dataset.state = 'text'; ui.plain(true); $('[data-text]').hidden = true; };
 });
 

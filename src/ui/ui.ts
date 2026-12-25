@@ -29,7 +29,7 @@ export class UI {
     for (const type of ['pointerover', 'pointerout', 'focusin'] as const) document.addEventListener(type, e => {
       const li = (e.target as HTMLElement).closest<HTMLElement>('[data-skill]'); if (li) act.skill(type === 'pointerout' ? null : li.dataset.skill!);
     });
-    this.reader.addEventListener('close', () => { act.pause(!this.text.hidden); act.done(); });
+    this.reader.addEventListener('close', () => { if (this.under) document.title = this.under; act.pause(!this.text.hidden); act.done(); });
     const bar = this.reader.querySelector<HTMLElement>('.progress')!;
     this.reader.addEventListener('scroll', () => { const r = this.reader; bar.style.scale = `${Math.min(1, r.scrollTop / Math.max(1, r.scrollHeight - r.clientHeight))} 1`; }, { passive: true });
     // The glass buttons fill from where the pointer comes in, and drain towards where it leaves.
@@ -42,10 +42,12 @@ export class UI {
     try { await navigator.clipboard.writeText(el.dataset.copy!); el.textContent = 'Copied'; } catch { el.textContent = el.dataset.copy!; }
     setTimeout(() => { el.textContent = was; }, 2400);
   }
+  private under = '';
   read(slug: string) {
     const p = posts.find(x => x.slug === slug); if (!p) return;
     this.reader.querySelector('article')!.innerHTML = `<h1>${p.title}</h1><p class="about">${day(p.date)} / ${p.minutes} min read</p>${html(p)}<p class="after"><button data-copy="${SITE}/blog/${p.slug}">Copy link</button></p>
       <nav aria-label="More posts">${[[posts[posts.indexOf(p) - 1], 'Newer'], [posts[posts.indexOf(p) + 1], 'Older']].map(([x, w]) => x ? `<button data-read="${(x as typeof p).slug}"><small>${w}</small>${(x as typeof p).title}</button>` : '').join('')}</nav>`;
+    if (!this.reader.open) this.under = document.title; document.title = `${p.title} | Manish`;
     this.act.pause(true); this.act.reading(slug); readPosts.add(slug);
     if (!this.reader.open) this.reader.showModal(); this.reader.scrollTop = 0; this.reader.querySelector<HTMLElement>('.progress')!.style.scale = '0 1';
   }

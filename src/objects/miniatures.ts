@@ -12,6 +12,7 @@ const bump = (since: number, wait: number, long: number) => { const x = (since -
 const round = (since: number, long: number) => { const x = Math.min(1, since / long), e = 1 - (1 - x) ** 3; return e * tau; };
 const white = '#fffaff', ink = '#242046', purple = '#9160ff', mint = '#34debc', gold = '#ffad43', ROSE = '#ff719a';
 
+export type Model = { root: Group; animate: ((t: number, hover: number, since: number) => void)[] };
 // Every miniature is built in the same coordinate system, then fitted to the camera.
 export function miniature(name: string) {
   const group = new Group();

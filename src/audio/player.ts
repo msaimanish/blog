@@ -12,13 +12,19 @@ export class Player {
   private timer = 0; private place: Place = 'cortex'; private rest = 0;
   changed?: (on: boolean) => void;
 
-  constructor() { document.addEventListener('visibilitychange', () => { if (!this.ctx || !this.on) return; if (document.hidden) void this.ctx.suspend(); else void this.ctx.resume(); }); }
+  constructor() { document.addEventListener('visibilitychange', () => { if (!this.ctx || !this.on) return; if (document.hidden) void this.ctx.suspend(); else this.wake(); });
+    // A phone call or another app can take the sound away: the next touch brings it back.
+    for (const type of ['pointerup', 'keydown', 'pageshow']) addEventListener(type, () => this.wake());
+  }
+  private wake() { if (this.on && this.ctx && this.ctx.state !== 'running' && !document.hidden) void this.ctx.resume().catch(() => {}); }
 
   async set(on: boolean) {
     this.on = on; this.changed?.(on);
     clearTimeout(this.rest);
     if (on) {
       if (!this.ctx) {
+        // They asked for sound, so an iPhone's silent switch shouldn't mute it.
+        const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession; if (session) session.type = 'playback';
         this.ctx = new AudioContext({ latencyHint: 'playback' });
         this.score = new Score(this.ctx);
         this.score.out.gain.value = 0; this.score.out.connect(this.ctx.destination);

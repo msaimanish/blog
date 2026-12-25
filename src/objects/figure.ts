@@ -1,7 +1,7 @@
 import { Box3, Group, Mesh, SphereGeometry, MeshBasicMaterial, Vector3 } from 'three';
 import { damp } from '../engine/shared';
 import type { Touchable } from '../engine/world';
-import { miniature } from './miniatures';
+import { miniature, type Model } from './miniatures';
 
 const hitMaterial = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
@@ -18,9 +18,9 @@ export class Figure extends Group {
   since = 99; private lean = { x: 0, y: 0, gx: 0, gy: 0 }; private at = new Vector3();
   private base: number;
   private seed: number;
-  constructor(name: string, size: number, opts: { yaw?: number; label?: string; onTap?: () => void; onEnter?: () => void; onLeave?: () => void } = {}) {
+  constructor(name: string, size: number, opts: { model?: Model; yaw?: number; label?: string; onTap?: () => void; onEnter?: () => void; onLeave?: () => void } = {}) {
     super();
-    const model = miniature(name)!;
+    const model = opts.model ?? miniature(name)!;
     const span = new Box3().setFromObject(model.root).getSize(new Vector3());
     model.root.scale.setScalar(size / Math.max(span.x, span.y, span.z * .8));
     this.body.add(model.root);

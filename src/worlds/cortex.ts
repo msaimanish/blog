@@ -65,14 +65,14 @@ export class Cortex extends World {
   onLayout = (cam: PerspectiveCamera, tall: boolean) => {
     const H = Math.tan(cam.fov * Math.PI / 360) * 15, W = H * cam.aspect;
     this.R = tall ? 4.3 : 5.4; this.tilt = tall ? 1.06 : .62;
-    const x = tall ? 0 : W * .45, room = (tall ? W * .97 : W - x) * .81;
+    const x = tall ? 0 : W * .45, room = tall ? W * .97 * .81 : (W - x) * .745; // the nearest portals look a third larger, names included
     // On tall screens the orbit fits the space between the top bar and the greeting, however short the phone.
     const short = innerHeight < 720, unit = this.lettering?.width ?? 3.4, name = tall ? Math.min(W * 1.62, H * (short ? .74 : .9)) : Math.min(W * .74, H * 1.3), base = tall ? -H * (short ? .27 : .25) : -H * .02;
     const top = H * (1 - 164 / innerHeight), under = base + name / unit * 2.02;
-    this.stage.scale.setScalar(Math.min(1.02, room / (this.R + 1.05), tall ? (top - under) / 9.1 : 9));
-    this.stage.position.set(x, tall ? (top + under) / 2 : H * .1, 0);
+    this.stage.scale.setScalar(Math.min(1.02, room / (this.R + 1.05), tall ? (top - under) / 9.1 : .8));
+    this.stage.position.set(tall ? x : x - W * .035, tall ? (top + under) / 2 : H * .1, 0);
     // Every way home looks straight at the brain.
-    this.entry.position.set(x, this.stage.position.y, 17.6);
+    this.entry.position.set(this.stage.position.x, this.stage.position.y, 17.6);
     // The lake lies just under the lowest portal, and its horizon crosses the middle of the view.
     this.ground.position.y = tall ? -H * .84 : -H * .75; this.crown.position.set(x, 0, tall ? -13 : -1.5);
     cold.uHeart.value.set(x, this.ground.position.y, this.crown.position.z - 1.5);

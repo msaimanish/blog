@@ -146,6 +146,8 @@ export abstract class World {
   before?(renderer: WebGLRenderer, cam: PerspectiveCamera): void;
   /** How sharply this machine can draw it: pixels per CSS pixel. */
   ratio = 0;
+  /** Tried sharper, and it cost frames. */
+  settled = false;
   /** Scrolling on from here: turn to the way out first, instead of leaving at once. */
   lead?(): void;
   enter() {}

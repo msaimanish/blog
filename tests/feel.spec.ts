@@ -178,6 +178,6 @@ test('the search shows every page through its window, lights the ones that match
   await expect(doors).toHaveCount(7); await expect(page.locator('#finder [data-door] canvas')).toHaveCount(7);
   await page.keyboard.type('nexcord'); await expect(page.locator('[data-door=work]')).toContainText('match'); await expect(page.locator('[data-door=contact]')).toHaveClass(/dim/);
   await page.keyboard.press('Escape'); await expect(page.locator('#finder')).toBeHidden();
-  expect(await page.evaluate(() => (window as any).playground.engine.frozen)).toBe(false);
+  await expect.poll(() => page.evaluate(() => (window as any).playground.engine.frozen)).toBe(false);
   await page.click('.find'); await page.click('[data-door=toolkit]'); await reaches(page, 'toolkit');
 });

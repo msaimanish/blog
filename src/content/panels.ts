@@ -42,7 +42,7 @@ export const milestones = [
   { model: 'pay', when: 'Nov 2022', title: 'NewHacks — Synopsys Sponsor Prize Winner', text: 'Built tPay, a face-recognition payment authentication prototype.', by: 'Major League Hacking (MLH) × University of Toronto' },
   { model: 'sprout', when: 'Nov 2022', title: 'Harvest Hacks — 2nd Place Overall', text: 'Contributed to Weed Detech, a computer-vision application for weed detection and localization.', by: 'Major League Hacking (MLH)' },
 ];
-export const milestone = (i: number) => { const m = milestones[i]; return `<p class="kind">${m.when}</p><h2 class="mid">${m.title}</h2><p>${m.text}${m.by ? ` <span class="muted">· ${m.by}</span>` : ''}</p>`; };
+export const milestone = (i: number) => { const m = milestones[i]; return `<p class="kind">${m.when}</p><h2 class="mid">${m.title}</h2><p>${m.text}</p>${m.by ? `<p class="muted">${m.by}</p>` : ''}`; };
 
 export const noteModels: Record<string, string> = { 'building-forceboard-with-codex': 'forceboard', 'how-i-built-ghostnet': 'ghostnet', 'first-matplotlib-contribution': 'plot', 'raid-relay-twitch-hackathon': 'raid-relay', 'how-i-built-this-website': 'browser' };
 export const notes = `<h2>Thinking out <em>loud.</em></h2><p>Notes on machine learning, systems, experiments, and the things I learn while building.</p><div class="links"><button class="button" data-find="posts">Search posts</button></div>`;

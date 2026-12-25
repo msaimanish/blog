@@ -3,7 +3,7 @@ import { day, posts } from '../content/posts';
 import { MAP, ORDER, type Place } from '../worlds/map';
 
 type Entry = { group: 'Pages' | 'Posts' | 'Work' | 'About' | 'Toolkit' | 'Milestones' | 'Contact'; title: string; note: string; text: string; tags: string; run: () => void };
-type Act = { go(place: Place, stop?: number): void; read(slug: string): void; worlds(): Iterable<World>; here(): string | undefined; picture(name: string): HTMLCanvasElement | undefined; pause(on: boolean): void };
+type Act = { opened(): void; closed(back: boolean, then?: () => void): void; go(place: Place, stop?: number): void; read(slug: string): void; worlds(): Iterable<World>; here(): string | undefined; picture(name: string): HTMLCanvasElement | undefined; pause(on: boolean): void };
 
 const memory = (key: string) => {
   let set = new Set<string>(); try { set = new Set(JSON.parse(localStorage.getItem(key) ?? '[]')); } catch { /* private window */ }
@@ -28,8 +28,9 @@ export class Finder {
 
   constructor(private act: Act) {
     this.doors.innerHTML = (['cortex', ...ORDER] as Place[]).map((id, i) => `<button type="button" data-door="${id}" style="--n:${i};--a:${MAP[id].a};--b:${MAP[id].b}"><i></i><b>${MAP[id].title}</b><small></small></button>`).join('');
-    this.doors.addEventListener('click', e => { const to = (e.target as HTMLElement).closest<HTMLElement>('[data-door]'); if (to) { this.shut(); this.act.go(to.dataset.door as Place); } });
-    this.box.addEventListener('close', () => { if (!this.box.open) this.act.pause(false); });
+    this.doors.addEventListener('click', e => { const to = (e.target as HTMLElement).closest<HTMLElement>('[data-door]'); if (to) this.shut(() => this.act.go(to.dataset.door as Place)); });
+    this.box.addEventListener('close', () => { if (this.box.open) return; // opened again before this was reported
+      const { back, then } = this; this.back = false; this.then = undefined; this.act.pause(false); this.act.closed(back, then); });
     this.input.addEventListener('input', () => this.search());
     this.box.addEventListener('keydown', e => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); this.pick(this.at + (e.key === 'ArrowDown' ? 1 : -1), true); }
@@ -42,8 +43,13 @@ export class Finder {
     this.list.addEventListener('pointermove', e => { const hit = (e.target as HTMLElement).closest<HTMLElement>('[data-hit]'); if (hit) this.pick(Number(hit.dataset.hit)); });
   }
 
+  get isOpen() { return this.box.open; }
+  /** Closed by the browser's Back. */
+  hide() { this.back = true; this.shut(); }
+  private back = false; private then?: () => void;
   open(only: 'Posts' | null = null) {
     if (this.box.open) return;
+    this.back = false; this.then = undefined;
     this.only = only; this.index();
     const what = only ? 'Search posts' : 'Search posts, projects and pages';
     this.input.value = ''; this.input.placeholder = innerWidth < 600 && !only ? 'Search' : what; this.input.setAttribute('aria-label', what);
@@ -51,13 +57,13 @@ export class Finder {
     const from = document.querySelector('.find')!.getBoundingClientRect(), x = from.width ? from.x + from.width / 2 : innerWidth / 2, y = from.width ? from.y + from.height / 2 : 0;
     this.box.style.setProperty('--x', `${x}px`); this.box.style.setProperty('--y', `${y}px`); this.box.style.setProperty('--r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40}px`);
     this.box.classList.toggle('posts', !!only);
-    this.search(); this.act.pause(true); this.box.showModal(); this.input.focus();
+    this.search(); this.act.pause(true); this.act.opened(); this.box.showModal(); this.input.focus();
   }
 
   /** More pages have finished loading. */
   refresh() { if (this.box.open) { const at = this.at; this.index(); this.search(); this.pick(at); } }
 
-  private shut() { this.box.close(); this.act.pause(false); }
+  private shut(then?: () => void) { this.then = then; this.box.close(); }
 
   private index() {
     const here = this.act.here();
@@ -113,7 +119,7 @@ export class Finder {
     this.list.querySelectorAll<HTMLElement>('[data-hit]').forEach((b, k) => { b.classList.toggle('on', k === this.at); if (k === this.at && scroll) b.scrollIntoView({ block: 'nearest' }); });
     this.input.setAttribute('aria-activedescendant', `hit-${this.at}`);
   }
-  private choose(i: number) { const e = this.shown[i]; if (!e) return; this.shut(); e.run(); }
+  private choose(i: number) { const e = this.shown[i]; if (e) this.shut(e.run); }
   /** Each page is a window onto its world. While searching, the ones that hold a match light up. */
   private windows(terms: string[]) {
     const here = this.act.here();

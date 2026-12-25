@@ -152,11 +152,17 @@ export function relief(url: string, size: number, side: number) {
 export function label(text: string, size: number, color = '#dcd8ea', weight = 600) {
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d')!, px = 64;
   const face = `${weight} ${px}px "DM Sans Variable", "DM Sans", sans-serif`;
-  ctx.font = face; const w = Math.ceil(ctx.measureText(text).width) + 24;
-  cv.width = w; cv.height = 92; ctx.font = face; ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.fillText(text, 12, 48);
-  const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.minFilter = LinearFilter; map.generateMipmaps = false;
-  const s = new Sprite(new SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
-  s.scale.set(size * w / 92, size, 1);
+  const s = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false })), m = s.material;
+  const draw = () => {
+    ctx.font = face; const w = Math.ceil(ctx.measureText(text).width) + 24;
+    cv.width = w; cv.height = 92; ctx.font = face; ctx.fillStyle = color; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(14, 8, 40, .6)'; ctx.shadowBlur = 11; ctx.fillText(text, 12, 48); // readable over a bright sky too
+    m.map?.dispose(); const map = m.map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.minFilter = LinearFilter; map.generateMipmaps = false;
+    s.scale.set(size * w / 92, size, 1);
+  };
+  draw();
+  // On a slow connection the typeface can arrive after the word was drawn.
+  if (!document.fonts.check(face)) void document.fonts.load(face).then(draw, () => {});
   return s;
 }
 

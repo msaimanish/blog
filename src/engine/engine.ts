@@ -39,7 +39,8 @@ export class Engine {
   pointer = new Vector2();
   private aim = new Vector2();
   private inside = false;
-  private down: { x: number; y: number; moved: boolean; target: Touchable | null; at: Vector3; axis?: 'x' | 'y'; ui?: boolean; v: number; when: number } | null = null;
+  private down: { x: number; y: number; moved: boolean; target: Touchable | null; at: Vector3; axis?: 'x' | 'y'; ui?: boolean; v: number; when: number; id: number } | null = null;
+  private fingers = new Set<number>();
   private point = new Vector3(); private reach = new Vector2();
   private hovered: Touchable | null = null;
   private ray = new Raycaster();
@@ -55,7 +56,8 @@ export class Engine {
   private grade = { bloom: 0, threshold: 0, vignette: 0 };
   /** Pixels drawn per CSS pixel. Settled once while loading; only ever lowered later, between worlds. */
   ratio: number;
-  low = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
+  private hand = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;
+  low = this.hand || innerWidth < 700;
   fps = 60;
   frozen = false;
 
@@ -65,8 +67,13 @@ export class Engine {
     // Asking about errors makes the browser stop and wait for each shader.
     this.renderer.debug.checkShaderErrors = false;
     this.renderer.info.autoReset = false;
-    this.ratio = this.cap = Math.min(devicePixelRatio, 1.5);
+    this.ratio = this.cap = this.finest();
+    this.known = this.cap;
   }
+  /** The sharpest the scene is ever drawn. Phones and tablets are held close and pack in more pixels, so they get as many as their size allows. */
+  private finest() { return this.hand ? Math.min(devicePixelRatio, 3, Math.sqrt((Math.min(innerWidth, innerHeight) < 600 ? 2.4e6 : 3.6e6) / (innerWidth * innerHeight))) : Math.min(devicePixelRatio, 1.5); }
+  /** Below this it would look blocky, so a struggling device drops something else instead. */
+  private coarsest() { return Math.min(this.finest(), this.hand ? Math.max(1.25, devicePixelRatio * .55) : 1); }
 
   /**
    * Get a world ready to be seen. In the background each step waits its turn: never during a flight, and never two in one frame.
@@ -102,7 +109,7 @@ export class Engine {
     await turn();
     this.worlds.set(world.name, world);
   }
-  private known = 1.5;
+  private known: number;
 
   /** Draw a world once, unseen, so its shaders and shapes are on the graphics card before anyone arrives. */
   private warm(world: World, wait: boolean) {
@@ -130,7 +137,7 @@ export class Engine {
     for (let i = 0; i < 5; i++) { const t = performance.now(); world.before?.(this.renderer, this.camera); this.post.render(world.scene, this.camera); this.finish(); times.push(performance.now() - t); }
     this.cost = times.sort((a, b) => a - b)[1];
     // Leave room in a 60 Hz frame for a portal, the page itself and whatever else is running.
-    world.ratio = clamp(this.cap * Math.sqrt(5.5 / this.cost), Math.min(1, this.cap), this.cap);
+    world.ratio = clamp(this.cap * Math.sqrt((this.hand ? 9 : 5.5) / this.cost), Math.min(this.coarsest(), this.cap), this.cap);
     this.known = Math.min(this.known, world.ratio);
     this.world = was; if (was) this.post.size(innerWidth, innerHeight, this.ratio);
   }
@@ -139,7 +146,7 @@ export class Engine {
   private chore: (() => void) | null = null;
   cost = 0;
   /** The most this machine has shown it can hold. Each world is drawn as sharply as its own weight allows. */
-  private cap = 1.5;
+  private cap: number; private top = 0;
   private sharp(w: World) { return Math.min(w.ratio || this.cap, this.cap); }
 
   start(name: string, at = 0) {
@@ -161,11 +168,16 @@ export class Engine {
     this.camera.aspect = w / h;
     this.camera.fov = w / h < .9 ? 54 : 42;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    // The page itself is always drawn at the screen's own sharpness; only the scene behind it may be drawn smaller.
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 3, Math.max(1, Math.sqrt(6.5e6 / (w * h)))));
     this.renderer.setSize(w, h);
+    const top = this.finest(); if (Math.abs(top - this.top) > .01) { if (this.top) { this.cap = top; this.ratio = this.world ? this.sharp(this.world) : top; } this.top = top; }
     this.post.size(w, h, this.ratio);
     for (const world of this.worlds.values()) world.layout(this.camera);
   }
+
+  /** Stop drawing for good. */
+  halt() { this.renderer.setAnimationLoop(null); }
 
   // ---- moving within a world
 
@@ -463,22 +475,43 @@ export class Engine {
     return p.visible && p.getWorldPosition(new Vector3()).distanceTo(this.camera.position) < 40;
   }
 
-  private pending = 0; private strain = 0; private ease = this.low ? 0 : -1;
-  /** If the machine keeps missing frames, draw a little less, and only change over inside a portal, where it can't be seen. */
+  private pending = 0; private strain = 0; private ease = this.low ? 0 : -1; private calm = 0; private busy = false;
+  /** The last change made for speed, kept until the next reading shows whether it helped. */
+  private trial: { fps: number; cap: number; ratio: number; windows: number; up: boolean } | null = null;
+  /** The frame rate this device is held to by something other than drawing, such as a battery saver. */
+  private held = 0; private spared = false;
+  private redraw(ratio: number) { this.ratio = ratio; this.post.size(innerWidth, innerHeight, ratio); }
+  /** If the machine keeps missing frames, draw a little less. If that changes nothing, the pictures were never the problem: put them back. */
   private adapt(raw: number) {
     if (raw > .25) return;
-    this.slow += raw; this.frames++;
+    this.slow += raw; this.frames++; if (this.flight) this.busy = true;
     if (this.frames < 50) return;
-    this.fps = this.frames / this.slow;
-    this.slow = this.frames = 0;
-    this.strain = this.fps < 50 ? this.strain + 1 : Math.max(0, this.strain - .5);
-    // Phones start light, and take on more while they have room to spare.
-    if (this.ease >= 0) { if (this.fps < 54) this.ease = -1; else if (++this.ease > 2 && this.windows < 6) { this.windows++; this.ease = 1; } }
-    if (this.strain >= 2 && this.windows > 2) { this.strain = 0; this.windows = this.windows > 3 ? 3 : 2; }
-    else if (this.strain >= 2 && this.ratio > .8) {
-      this.strain = 0; const next = Math.max(.8, this.ratio * .82);
+    const fps = this.fps = this.frames / this.slow, busy = this.busy, w = this.world, t = this.trial;
+    this.slow = this.frames = 0; this.busy = false; this.trial = null;
+    if (t && !busy) {
+      if (t.up) { if (fps < 54) { w.ratio = t.ratio; w.settled = true; this.redraw(this.sharp(w)); return; } }
+      else if (fps < t.fps * 1.12) {
+        // Fewer windows didn't help: give them back, and try a smaller picture before concluding anything.
+        if (t.windows !== this.windows) { this.windows = t.windows; this.spared = true; this.strain = 1; }
+        else { this.cap = t.cap; this.held = fps; this.strain = 0; if (this.sharp(w) !== this.ratio) this.redraw(this.sharp(w)); return; }
+      }
+    }
+    if (this.held) { if (fps > this.held * .8 && fps < this.held * 1.25) return; this.held = 0; this.spared = false; }
+    this.strain = fps < 50 ? this.strain + 1 : Math.max(0, this.strain - .5);
+    this.calm = fps > 56 && !busy ? this.calm + 1 : 0;
+    // Phones start light, and take on more while they have room to spare: first every window, then a sharper picture.
+    if (this.ease >= 0) { if (fps < 54) this.ease = -1; else if (++this.ease > 2 && this.windows < 6) { this.windows++; this.ease = 1; } }
+    if (this.hand && this.calm > 3 && !w.settled && !this.down && this.ratio < this.cap - .02) {
+      this.trial = { fps, cap: this.cap, ratio: w.ratio, windows: this.windows, up: true }; this.calm = 1;
+      w.ratio = Math.min(this.cap, this.ratio * 1.18); this.redraw(w.ratio); return;
+    }
+    const floor = this.hand ? this.coarsest() : .8;
+    const before = { fps, cap: this.cap, ratio: this.ratio, windows: this.windows, up: false };
+    if (this.strain >= 2 && this.windows > 2 && !this.spared) { this.strain = 1; this.windows = this.windows > 3 ? 3 : 2; this.trial = before; }
+    else if (this.strain >= 2 && this.ratio > floor + .01) {
+      this.strain = 0; const next = Math.max(floor, this.ratio * .82);
       // Badly behind: don't make them wait for the next portal.
-      if (this.fps < 44 && !this.flight) { this.ratio = this.cap = next; this.post.size(innerWidth, innerHeight, next); } else this.pending = next;
+      if (fps < 44 && !this.flight) { this.cap = next; this.redraw(next); this.trial = before; } else this.pending = next;
     }
   }
 
@@ -490,6 +523,7 @@ export class Engine {
       this.pointer.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
     };
     addEventListener('pointermove', e => {
+      if (this.down && e.pointerId !== this.down.id || this.fingers.size > 1) return;
       track(e);
       this.inside = e.target === el && e.pointerType !== 'touch';
       if (!this.inside && !this.down) this.clearHover();
@@ -510,18 +544,24 @@ export class Engine {
       if (drag) drag(dx, dy);
       else if (!touch?.move) (this.world as World & { spin?(dx: number): void }).spin?.(dx);
     });
+    // Two fingers are for zooming: neither of them moves the scene.
+    const extra = (e: PointerEvent) => { if (e.pointerType !== 'touch') return e.button !== 0; if (e.isPrimary) this.fingers.clear(); this.fingers.add(e.pointerId); if (this.fingers.size < 2) return false; this.down = null; this.clearHover(); return true; };
+    const lift = (e: PointerEvent) => { this.fingers.delete(e.pointerId); };
+    addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
     el.addEventListener('pointerdown', e => {
+      if (extra(e)) return;
       track(e);
       this.pick();
-      this.down = { x: e.clientX, y: e.clientY, moved: false, target: this.hovered, at: this.point.clone(), v: 0, when: e.timeStamp };
+      this.down = { x: e.clientX, y: e.clientY, moved: false, target: this.hovered, at: this.point.clone(), v: 0, when: e.timeStamp, id: e.pointerId };
     });
     // A swipe may begin on a button or a name: it is still a swipe.
     addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'touch' || e.target === el || (e.target as Element).closest?.('[data-scroll]')) return;
-      this.down = { x: e.clientX, y: e.clientY, moved: false, target: null, at: this.point.clone(), ui: true, v: 0, when: e.timeStamp };
+      if (e.pointerType !== 'touch' || e.target === el || (e.target as Element).closest?.('[data-scroll]') || extra(e)) return;
+      this.down = { x: e.clientX, y: e.clientY, moved: false, target: null, at: this.point.clone(), ui: true, v: 0, when: e.timeStamp, id: e.pointerId };
     });
     addEventListener('pointerup', e => {
       const d = this.down;
+      if (d && d.id !== e.pointerId) return;
       this.down = null;
       // A quick flick carries on a little after the finger lifts.
       if (d?.axis === 'y' && Math.abs(d.v) > .25 && e.timeStamp - d.when < 90) this.nudge(-d.v * 130 / innerHeight * 2.4, true);
