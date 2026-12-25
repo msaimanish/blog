@@ -120,7 +120,9 @@ for (const [width, height] of [[931, 1180], [1440, 900], [768, 1024], [360, 640]
 test('the opening invites people in, and leaves the introduction to the home page', async ({ page }) => {
   await page.goto('/');
   await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 });
-  const gate = page.locator('#gate'); await expect(gate).toContainText(/Step\s+inside\s+my\s+mind\./); await expect(gate.locator('.dare')).toBeVisible();
+  const gate = page.locator('#gate'); await expect(gate.locator('.line')).toHaveText(/^\s*Step\s+inside\.\s*$/);
+  // Two words and two buttons, nothing more to read.
+  expect((await gate.innerText()).trim().split(/\s+/).length).toBeLessThanOrEqual(6);
   await expect(gate).not.toContainText('Manish'); await expect(gate).not.toContainText('Hello');
   expect((await state(page)).world).toBe('threshold');
   await expect.poll(() => page.evaluate(() => (window as any).playground.engine.world.door.open)).toBeGreaterThan(.95);

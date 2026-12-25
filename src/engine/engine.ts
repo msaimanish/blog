@@ -39,7 +39,9 @@ export class Engine {
   pointer = new Vector2();
   private aim = new Vector2();
   private inside = false;
-  private down: { x: number; y: number; moved: boolean; target: Touchable | null; at: Vector3; axis?: 'x' | 'y'; ui?: boolean; v: number; when: number; id: number } | null = null;
+  private down: { x: number; y: number; moved: boolean; target: Touchable | null; at: Vector3; axis?: 'x' | 'y'; ui?: boolean; v: number; when: number; id: number; from: number; pulled?: number } | null = null;
+  /** The last pointer was a finger: it moves things, but the view doesn't lean after it. */
+  private finger = false;
   private fingers = new Set<number>();
   private point = new Vector3(); private reach = new Vector2();
   private hovered: Touchable | null = null;
@@ -195,7 +197,9 @@ export class Engine {
     const last = here === w.end && amount > 0, first = here === 0 && amount < 0;
     const ahead = last ? this.forward() : null;
     if (ahead && Math.abs(over) > 0 && w.end - w.progress < .06) {
-      ahead.push = Math.min(1.2, ahead.push + Math.abs(over) * eager);
+      // While a finger is down its whole way counts, however slowly it goes.
+      const pulled = touch && this.down ? this.down.pulled = (this.down.pulled ?? 0) + Math.abs(over) * eager : 0;
+      ahead.push = Math.min(1.2, Math.max(pulled, ahead.push + Math.abs(over) * eager));
       if (ahead.push > 1) { if (w.lead) w.lead(); else this.travel(ahead.to, ahead.at, ahead); }
     } else if (first && !w.first && w.progress < .04 && Math.abs(over) > 0) {
       this.back += Math.abs(over) * (touch ? 2.2 : 1);
@@ -235,9 +239,9 @@ export class Engine {
       this.world.scene.add(gate);
     }
     to.progress = 0;
-    this.flight = { phase: near ? 'out' : 'open', t: 0, span: near ? 1.75 : .75, portal: gate, to, at, from: this.camera.quaternion.clone(), into: new Quaternion() };
+    this.flight = { phase: near ? 'out' : 'open', t: 0, span: near ? 1.5 : .5, portal: gate, to, at, from: this.camera.quaternion.clone(), into: new Quaternion() };
     if (near) this.launch(this.flight);
-    this.on.leave(this.world, to, near ? 1.75 : 2.3);
+    this.on.leave(this.world, to, near ? 1.5 : 1.7);
   }
 
   private onScreen(p: Portal) {
@@ -255,7 +259,7 @@ export class Engine {
     f.portal.matrixWorld.decompose(c, f.into, s);
     const n = new Vector3(0, 0, 1).applyQuaternion(f.into), R = f.portal.radius * s.x;
     const a = this.camera.position.clone(), d = a.distanceTo(c);
-    f.span = f.portal === this.summon ? 1.25 : clamp(1 + d * .065, 1.3, 2) * f.portal.pace;
+    f.span = f.portal === this.summon ? 1.1 : clamp(.85 + d * .055, 1.1, 1.7) * f.portal.pace;
     f.path = new CubicBezierCurve3(a, a.clone().addScaledVector(new Vector3(0, 0, -1).applyQuaternion(f.from), d * .22), c.clone().addScaledVector(n, Math.min(d * .6, R * 3)), c.clone().addScaledVector(n, R * RIM));
   }
 
@@ -267,7 +271,7 @@ export class Engine {
     this.camera.position.copy(next.position);
     this.camera.quaternion.copy(next.quaternion);
     this.swap(f.to);
-    f.phase = 'in'; f.t = 0; f.span = 2.1;
+    f.phase = 'in'; f.t = 0; f.span = 1.8;
     f.from.copy(this.camera.quaternion);
     const end = new Vector3(); this.world.pose(0, end, f.into);
     const a = this.camera.position.clone(), d = a.distanceTo(end);
@@ -328,6 +332,13 @@ export class Engine {
     this.pictures.set(w.name, to);
   }
 
+  /** The scene as it stands, small: the search lays it, blurred, behind its words. */
+  still() {
+    this.step(0);
+    const from = this.renderer.domElement, to = document.createElement('canvas'); to.width = 300; to.height = Math.max(1, Math.round(300 * from.height / from.width));
+    to.getContext('2d')!.drawImage(from, 0, 0, to.width, to.height); return to;
+  }
+
   /** Advance and draw. Tests call this directly for repeatable frames. */
   step(dt: number) {
     this.time += dt;
@@ -372,8 +383,8 @@ export class Engine {
     w.progress = reduced.matches ? Math.round(this.goal) : clamp(spring(w.progress, this.speed, this.goal, 5.4, dt), 0, w.end);
     w.pose(w.progress, this.camera.position, this.camera.quaternion);
     this.loose = damp(this.loose, 1, .9, dt);
-    this.aim.x = spring(this.aim.x, this.aimX, this.pointer.x, 3.2, dt);
-    this.aim.y = spring(this.aim.y, this.aimY, this.pointer.y, 3.2, dt);
+    this.aim.x = spring(this.aim.x, this.aimX, this.finger ? 0 : this.pointer.x, 3.2, dt);
+    this.aim.y = spring(this.aim.y, this.aimY, this.finger ? 0 : this.pointer.y, 3.2, dt);
     const calm = reduced.matches ? 0 : this.loose * this.loose, breathe = Math.sin(this.time * .32) * .05;
     const sway = new Vector3(this.aim.x * .42, this.aim.y * .24 + breathe, 0).multiplyScalar(calm).applyQuaternion(this.camera.quaternion);
     this.camera.position.add(sway);
@@ -520,6 +531,7 @@ export class Engine {
   private listen() {
     const el = this.renderer.domElement;
     const track = (e: PointerEvent) => {
+      this.finger = e.pointerType === 'touch';
       this.pointer.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
     };
     addEventListener('pointermove', e => {
@@ -539,10 +551,10 @@ export class Engine {
       if (finger) { const ms = Math.max(4, e.timeStamp - this.down.when); this.down.v += (dy / ms - this.down.v) * .5; this.down.when = e.timeStamp; }
       this.down.x = e.clientX; this.down.y = e.clientY;
       const touch = this.down.target?.userData.touch, drag = touch?.drag;
-      if (this.down.axis === 'y') { this.nudge(-dy / innerHeight * 2.4, true); return; }
+      if (this.down.axis === 'y') { if (dy > 0) this.down.pulled = 0; this.nudge(-dy / innerHeight * 2.4, true); return; }
       if (touch?.move) this.pick();
       if (drag) drag(dx, dy);
-      else if (!touch?.move) (this.world as World & { spin?(dx: number): void }).spin?.(dx);
+      else if (!touch?.move) (this.world as World & { spin?(dx: number, from: number): void }).spin?.(dx, this.down.from);
     });
     // Two fingers are for zooming: neither of them moves the scene.
     const extra = (e: PointerEvent) => { if (e.pointerType !== 'touch') return e.button !== 0; if (e.isPrimary) this.fingers.clear(); this.fingers.add(e.pointerId); if (this.fingers.size < 2) return false; this.down = null; this.clearHover(); return true; };
@@ -552,12 +564,12 @@ export class Engine {
       if (extra(e)) return;
       track(e);
       this.pick();
-      this.down = { x: e.clientX, y: e.clientY, moved: false, target: this.hovered, at: this.point.clone(), v: 0, when: e.timeStamp, id: e.pointerId };
+      this.down = { x: e.clientX, y: e.clientY, moved: false, target: this.hovered, at: this.point.clone(), v: 0, when: e.timeStamp, id: e.pointerId, from: this.pointer.y };
     });
     // A swipe may begin on a button or a name: it is still a swipe.
     addEventListener('pointerdown', e => {
       if (e.pointerType !== 'touch' || e.target === el || (e.target as Element).closest?.('[data-scroll]') || extra(e)) return;
-      this.down = { x: e.clientX, y: e.clientY, moved: false, target: null, at: this.point.clone(), ui: true, v: 0, when: e.timeStamp, id: e.pointerId };
+      this.down = { x: e.clientX, y: e.clientY, moved: false, target: null, at: this.point.clone(), ui: true, v: 0, when: e.timeStamp, id: e.pointerId, from: 1 - e.clientY / innerHeight * 2 };
     });
     addEventListener('pointerup', e => {
       const d = this.down;

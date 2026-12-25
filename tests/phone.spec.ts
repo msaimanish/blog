@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { aim, misfits, open, reaches } from './helpers';
+import { aim, everything, misfits, open, reaches } from './helpers';
 
 async function swipe(page: Page, dx: number, dy: number, from?: { x: number; y: number }) {
   const touch = await page.context().newCDPSession(page), { width, height } = page.viewportSize()!, { x, y } = from ?? { x: width / 2, y: height * .45 };
@@ -39,9 +39,9 @@ test('the ice breaks with a tap and leads to its project', async ({ page }) => {
 });
 for (const [width, height] of [[412, 839], [360, 640], [320, 568]]) test(`the opening fits at ${width}x${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height }); await page.goto('/'); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); await page.waitForTimeout(1500);
-  const boxes = await page.evaluate(() => ['.line', '.dare', '.choices'].map(q => { const n = document.querySelector('#gate ' + q)!, r = document.createRange(); r.selectNodeContents(n); const kids = n.children.length ? [...n.children].filter(c => c.tagName !== 'BR').map(c => c.getBoundingClientRect()) : [r.getBoundingClientRect()]; return { l: Math.min(...kids.map(k => k.left)), r: Math.max(...kids.map(k => k.right)), t: Math.min(...kids.map(k => k.top)), b: Math.max(...kids.map(k => k.bottom)) }; }));
+  const boxes = await page.evaluate(() => ['.line', '.choices'].map(q => { const n = document.querySelector('#gate ' + q)!, r = document.createRange(); r.selectNodeContents(n); const kids = n.children.length ? [...n.children].filter(c => c.tagName !== 'BR').map(c => c.getBoundingClientRect()) : [r.getBoundingClientRect()]; return { l: Math.min(...kids.map(k => k.left)), r: Math.max(...kids.map(k => k.right)), t: Math.min(...kids.map(k => k.top)), b: Math.max(...kids.map(k => k.bottom)) }; }));
   for (const b of boxes) { expect(b.l).toBeGreaterThanOrEqual(8); expect(b.r).toBeLessThanOrEqual(width - 8); }
-  expect(boxes[1].b).toBeLessThanOrEqual(boxes[2].t); expect(boxes[2].b).toBeLessThanOrEqual(height);
+  expect(boxes[0].b).toBeLessThanOrEqual(boxes[1].t); expect(boxes[1].b).toBeLessThanOrEqual(height);
 });
 test('a swipe up on Home leads to Work, wherever it begins', async ({ page }) => {
   await open(page); await page.waitForTimeout(2500);
@@ -92,4 +92,27 @@ test('it begins again when the phone takes the graphics away', async ({ page }) 
   await open(page, '#/about'); await reaches(page, 'about');
   const again = page.waitForEvent('load'); await engine(page, e => { e.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); }); await again;
   await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); expect(page.url()).toContain('#/about');
+});
+test('turning the portals with a finger is steady: no jumps, no swinging view, no picture slipping in its frame', async ({ page }) => {
+  await open(page); await everything(page); await page.waitForTimeout(3500);
+  const r = await page.evaluate(() => {
+    const e = (window as any).playground.engine, w = e.world, el = e.renderer.domElement, V = e.camera.position.constructor; e.frozen = true;
+    const send = (type: string, x: number) => (type === 'pointerdown' ? el : window).dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x, clientY: 330, button: 0, buttons: 1 }));
+    // A finger's events come unevenly: some frames none, some several at once. Only every third portal is redrawn each frame, as on a real phone.
+    const jumps = [5, 9, 0, 6, 4, 11, 0, 5], angle: number[] = [], yaw: number[] = [], last = new Map<string, number>(); let x = 340, slip = 0; e.windows = 2;
+    for (let i = 0; i < 10; i++) e.step(1 / 60);
+    send('pointerdown', x); for (let i = 0; i < 240; i++) e.step(1 / 60); // the test's own mouse click leaves the view leaning; let that settle
+    for (let i = 0; i < 50; i++) {
+      x -= jumps[i % 8]; if (jumps[i % 8]) send('pointermove', x); e.step(1 / 60); angle.push(w.angle); yaw.push(e.camera.getWorldDirection(new V()).x);
+      for (const p of w.exits) { p.face.updateWorldMatrix(true, false); const u = p.face.material.uniforms, q = new V().applyMatrix4(u.uCapture.value.clone().multiply(u.uAnchor.value)).x; if (last.has(p.to)) slip = Math.max(slip, Math.abs(q - last.get(p.to)!)); last.set(p.to, q); }
+    }
+    send('pointerup', x); const speed = angle.slice(1).map((a, i) => Math.abs(a - angle[i])).slice(6), mean = speed.reduce((a, b) => a + b) / speed.length;
+    return { turned: Math.abs(angle.at(-1)! - angle[0]), uneven: speed.slice(1).reduce((a, s, i) => a + Math.abs(s - speed[i]), 0) / (speed.length - 1) / mean, swing: Math.max(...yaw) - Math.min(...yaw), slip };
+  });
+  expect(r.turned).toBeGreaterThan(.8); expect(r.uneven).toBeLessThan(.3); expect(r.swing).toBeLessThan(.001); expect(r.slip).toBeLessThan(.01);
+});
+test('a slow swipe up leaves Home as surely as a quick one', async ({ page }) => {
+  await open(page); await everything(page); await page.waitForTimeout(1500); const c = await page.context().newCDPSession(page), touch = (type: string, touchPoints: object[]) => c.send('Input.dispatchTouchEvent', { type, touchPoints } as never);
+  await touch('touchStart', [{ x: 206, y: 400 }]); for (let i = 1; i <= 10; i++) { await touch('touchMove', [{ x: 206, y: 400 - i * 19 }]); await page.waitForTimeout(130); } await touch('touchEnd', []);
+  await reaches(page, 'work');
 });

@@ -1,12 +1,21 @@
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, PlaneGeometry, Fog, Group, Matrix4, Mesh, PerspectiveCamera,
-  Quaternion, RingGeometry, ShaderMaterial, Vector3, WebGLRenderTarget, type WebGLRenderer,
+  Quaternion, RingGeometry, ShaderMaterial, Texture, TextureLoader, Vector3, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
 import { G, NOISE, tau } from './shared';
 import { packed } from './post';
 import type { World } from './world';
 import { Word } from '../objects/word';
 import { MAP, type Place } from '../worlds/map';
+import { glimpse } from '../content/windows';
+
+const pictures = new Map<string, Texture>();
+/** The small picture of a place, loaded once and shared by every portal that leads there. */
+function picture(name: string) {
+  let t = pictures.get(name); const url = glimpse(name);
+  if (!t && url) { t = new TextureLoader().load(url); pictures.set(name, t); }
+  return t ?? null;
+}
 
 const q = new Quaternion(), qi = new Quaternion(), c = new Vector3(), s = new Vector3(), v = new Vector3();
 
@@ -55,23 +64,24 @@ export class Portal extends Group {
   private cam = new PerspectiveCamera();
 
   constructor(public to: string, public radius: number, color: string, second: string) {
-    super();
+    super(); this.glimpse = to;
     const shared = { ...G, uOpen: { value: 1 }, uHover: { value: 0 }, uPush: { value: 0 }, uA: { value: new Color(color) }, uB: { value: new Color(second) } };
     this.face = new Mesh(faceGeometry, new ShaderMaterial({
       side: DoubleSide,
-      uniforms: { ...shared, tWorld: { value: null }, uCapture: { value: new Matrix4() }, uReady: { value: 0 } },
+      uniforms: { ...shared, tWorld: { value: null }, uCapture: { value: new Matrix4() }, uAnchor: { value: new Matrix4() }, uReady: { value: 0 }, tGlimpse: { value: null }, uGlimpse: { value: 0 } },
       vertexShader: /* glsl */`
-        varying vec4 vClip; varying vec2 vP; uniform mat4 uCapture; uniform float uOpen, uTime, uHover;
+        varying vec4 vClip; varying vec2 vP; uniform mat4 uCapture, uAnchor; uniform float uOpen, uTime, uHover;
         void main(){
           vP = position.xy;
           vec4 w = modelMatrix * vec4(position*uOpen, 1.);
-          vClip = uCapture * w;
+          // The view stays fixed to the portal it was drawn for, so between two drawings it travels along instead of slipping behind.
+          vClip = uCapture * uAnchor * vec4(position*uOpen, 1.);
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,
       fragmentShader: /* glsl */`
         ${NOISE}
         varying vec4 vClip; varying vec2 vP;
-        uniform sampler2D tWorld; uniform float uTime, uHover, uReady, uKick, uPush; uniform vec3 uA, uB;
+        uniform sampler2D tWorld, tGlimpse; uniform float uTime, uHover, uReady, uGlimpse, uKick, uPush; uniform vec3 uA, uB;
         void main(){
           float r = length(vP), a = atan(vP.y, vP.x);
           float edge = smoothstep(.55, 1., r);
@@ -85,6 +95,7 @@ export class Portal extends Group {
           float ca = edge * .0025;
           vec3 seen = vec3(texture2D(tWorld, uv + dir*ca).r, texture2D(tWorld, uv).g, texture2D(tWorld, uv - dir*ca).b);
           vec3 idle = mix(uA, uB, .5 + .5*sin(a + r*3. - uTime)) * (.08 + .2*r);
+          idle = mix(idle, pow(texture2D(tGlimpse, (vP - dir*edge*edge*(.1 + .07*n))*.485 + .5).rgb, vec3(2.2)), uGlimpse);
           vec3 color = mix(idle, seen, uReady);
           float rim = pow(r, 10.) * (.55 + .45*sin(a*3. + uTime*.8 + n*3.));
           // A curved highlight, as on a lens.
@@ -137,8 +148,8 @@ export class Portal extends Group {
     if (to in MAP) { this.word = new Word(MAP[to as Place].title, shared.uA.value, shared.uB.value, shared.uHover, shared.uOpen); this.word.scale.setScalar(radius); this.word.visible = false; this.add(this.word); }
   }
 
-  /** Let the view come through the glass gradually the first time. */
-  slowly = false;
+  /** Which picture stands in until the view is ready. */
+  glimpse: string; private fresh = 0; private taken = false;
 
   tick(dt: number) {
     this.hover += (this.hoverGoal - this.hover) * (1 - Math.exp(-7 * dt));
@@ -147,6 +158,10 @@ export class Portal extends Group {
     u.uOpen.value = f.uOpen.value = Math.max(.0001, this.open * (1 + .035 * this.hover));
     u.uPush.value = f.uPush.value = this.push;
     this.visible = this.open > .002; this.word?.tick(dt);
+    if (!this.visible) return;
+    const g = u.tGlimpse.value ??= picture(this.glimpse); if (g?.image && u.uGlimpse.value < 1) u.uGlimpse.value = Math.min(1, u.uGlimpse.value + dt * 5);
+    // Whoever has been looking at the picture sees the real view come through the glass gradually.
+    this.fresh += dt; if (this.taken && u.uReady.value < 1) u.uReady.value = Math.min(1, u.uReady.value + dt * 2.2);
   }
 
   /** Render the destination as seen through this portal. Returns false when it is off screen. */
@@ -207,14 +222,15 @@ export class Portal extends Group {
     const u = this.face.material.uniforms;
     u.tWorld.value = this.target.texture;
     u.uCapture.value.copy(crop).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
-    u.uReady.value = this.slowly ? Math.min(1, u.uReady.value + .03) : 1;
+    this.face.updateWorldMatrix(false, false); u.uAnchor.value.copy(this.face.matrixWorld);
+    if (!this.taken) { this.taken = true; if (this.fresh < .12) u.uReady.value = 1; }
     return true;
   }
 
   release() {
     this.target?.dispose();
     this.target = null;
-    this.face.material.uniforms.uReady.value = 0;
+    this.face.material.uniforms.uReady.value = 0; this.fresh = 0; this.taken = false;
     this.face.material.uniforms.tWorld.value = null;
   }
 }

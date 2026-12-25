@@ -55,7 +55,7 @@ let settle: (() => void) | null = null;
 const finder = new Finder({
   opened() { if (!settle && !history.state?.over) history.pushState({ over: true }, '', location.href); },
   closed(back, then) { if (settle) { if (then) settle = then; } else if (back || !history.state?.over) then?.(); else { settle = then ?? (() => {}); history.back(); } },
-  go, read: slug => ui.read(slug), worlds: () => engine?.worlds.values() ?? [], here: () => engine?.world.name, picture: name => engine?.pictures.get(name),
+  go, read: slug => ui.read(slug), worlds: () => engine?.worlds.values() ?? [], here: () => engine?.world.name, picture: name => engine?.pictures.get(name), still: () => engine?.still(),
   // The world holds still behind the glass.
   pause(on) { if (on || !document.querySelector('.reader[open]') && ui.text.hidden) { paused = on; if (engine) engine.frozen = on; } },
 });
@@ -89,7 +89,6 @@ async function prepare(name: Place, urgent: boolean, first?: (w: World) => void)
   if (name !== 'cortex') (w as { onPick?: (i: number) => void }).onPick = k => player.do(s => k >= 20 ? s.tap(k) : s.touch(k * 3));
   for (const p of w.exits) p.face.userData.touch = { label: MAP[p.to as Place].title, enter: () => { p.hoverGoal = 1; player.do(s => s.touch(p.to.length)); }, leave: () => { p.hoverGoal = 0; }, tap: () => e.travel(p.to, 0, p) };
   first?.(w); await e.add(w, true, !urgent);
-  for (const ready of name === 'cortex' ? e.worlds.keys() : [name]) cortex?.unlock(ready);
   return w;
 }
 /** Everything beyond the first world, one at a time, while the visitor is already inside. */
@@ -145,7 +144,7 @@ async function boot() {
   walk = sound => {
     if (begun || early && !e.worlds.has(name)) return;
     if (sound) void player.set(true).then(() => player.do(s => s.depart(2)));
-    if (!e.worlds.has(name)) { early = true; body.dataset.early = ''; $('.dare').textContent = 'Opening the door'; return; }
+    if (!e.worlds.has(name)) { early = true; body.dataset.early = ''; $('.wait').textContent = 'Opening'; outside.door.hoverGoal = 1; return; }
     e.travel(name, outside.door.at, outside.door);
   };
   outside.door.face.userData.touch = { enter: () => { outside.door.hoverGoal = 1; }, leave: () => { outside.door.hoverGoal = 0; }, tap: () => walk(true) };
@@ -169,7 +168,7 @@ async function boot() {
   load(.85);
   await e.gauge(first); load(1); e.sit(name);
   outside.door.at = find(first, at.stop);
-  if (early) setTimeout(() => walk(false), 350);
+  if (early) setTimeout(() => walk(false), 120);
   void rest(name);
 }
 
@@ -192,9 +191,9 @@ function decorate() {
     const high = w.name === 'cortex' ? smooth(p.position.y, .9, 1.15) : 0; // names sit above the far portals, clear of the brain
     const alpha = Math.min(1, Math.abs(high - .5) * 2.4) * smooth(p.open, .7, 1) * (w.name === 'cortex' ? smooth(depth, 27, 15) * .75 + .25 : smooth(depth, 26, 16)) * (Math.abs(v.x) < 1.1 ? 1 : 0);
     // The name itself is solid letters around the rim; the button over it is for hands, keys and screen readers.
-    if (p.word) { p.word.on = p.open > .7; p.word.top = high > .5; p.word.em = clamp((W < 700 ? 19 : 25) / size, .3, .74); }
+    if (p.word) { p.word.on = p.open > .7; p.word.top = high > (p.word.top ? .15 : .85); p.word.em = clamp((W < 700 ? 19 : 25) / size, .3, .74); }
     const arc = size * (1.17 + .44 * (p.word?.em ?? .4));
-    ui.label(p, clamp((v.x * .5 + .5) * W, 40, W - 40), Math.min(H - 20, (.5 - v.y * .5) * H + (high > .5 ? -arc : arc)), alpha, 1000 - depth * 10);
+    ui.label(p, clamp((v.x * .5 + .5) * W, 40, W - 40), Math.min(H - 20, (.5 - v.y * .5) * H + ((p.word?.top ?? high > .5) ? -arc : arc)), alpha, 1000 - depth * 10);
   }
   if (cortex && w === cortex) {
     v.copy(cortex.anchor).project(cam); ui.hero.style.maxWidth = `${Math.round(W - (v.x * .5 + .5) * W - 22)}px`; ui.hero.style.transform = `translate(${((v.x * .5 + .5) * W).toFixed(1)}px, ${((.5 - v.y * .5) * H).toFixed(1)}px)`;
@@ -220,7 +219,7 @@ soundButton.onclick = () => void player.set(!player.on);
 // ---- keyboard and history
 
 addEventListener('keydown', ev => {
-  const e = engine; if (!e || body.dataset.state === 'loading' || document.querySelector('dialog[open]')) return;
+  const e = engine; if (!e || body.dataset.state === 'loading' || document.querySelector('dialog[open]:not(.closing)')) return;
   if (begun && (ev.key.toLowerCase() === 'k' && (ev.metaKey || ev.ctrlKey) || ev.key === '/')) { ev.preventDefault(); finder.open(); return; }
   if (paused || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   const t = ev.target as HTMLElement, press = t.closest?.('button, a, input');

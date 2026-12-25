@@ -65,7 +65,7 @@ export class Word extends Mesh<BufferGeometry, ShaderMaterial> {
   }
   tick(dt: number) {
     const u = this.material.uniforms, turn = this.top !== u.uTop.value > .5;
-    this.shown = clamp(this.shown + (this.on && !turn ? 1 : -1) * dt * (turn ? 3.4 : 1.7));
+    this.shown = clamp(this.shown + (this.on && !turn ? 1 : -1) * dt * (turn ? 3.4 : 2.6));
     if (turn && this.shown === 0) u.uTop.value = this.top ? 1 : 0;
     u.uShow.value = this.shown; u.uEm.value = damp(u.uEm.value, Math.min(this.em, this.most), 6, dt); this.visible = this.shown > 0;
   }

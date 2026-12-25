@@ -160,7 +160,7 @@ test('a page asked for before it is ready still opens', async ({ page }) => {
 test('walking in before the world is ready works, and happens once', async ({ page }) => {
   await page.route(/assets\/work-.*\.js/, async r => { await new Promise(d => setTimeout(d, 2500)); await r.continue(); });
   await ready(page, '#/work');
-  await page.click('#quiet'); await expect(page.locator('.dare')).toHaveText('Opening the door');
+  await page.click('#quiet'); await expect(page.locator('.wait')).toHaveText('Opening'); await expect(page.locator('.wait')).toBeVisible();
   await inside(page, 'work');
 });
 test('the name holds still while the brain beats', async ({ page }) => {
@@ -180,4 +180,21 @@ test('the search shows every page through its window, lights the ones that match
   await page.keyboard.press('Escape'); await expect(page.locator('#finder')).toBeHidden();
   await expect.poll(() => page.evaluate(() => (window as any).playground.engine.frozen)).toBe(false);
   await page.click('.find'); await page.click('[data-door=toolkit]'); await reaches(page, 'toolkit');
+});
+test('all six portals open on arrival, showing their places, before those have loaded', async ({ page }) => {
+  await page.route(/assets\/(work|about|toolkit|milestones|notes|contact)-.*\.js/, async r => { await new Promise(d => setTimeout(d, 6000)); await r.continue().catch(() => {}); });
+  await open(page);
+  await expect.poll(() => page.evaluate(() => (window as any).playground.engine.world.exits.map((p: any) => p.open > .9 && p.face.material.uniforms.uGlimpse.value > .9)), { timeout: 2500 }).toEqual(Array(6).fill(true));
+  expect(await page.evaluate(() => (window as any).playground.engine.worlds.size)).toBe(2);
+});
+test('search closes the way it opened, can be called back, and keeps results that stay', async ({ page }) => {
+  await open(page); const box = page.locator('#finder'); await page.click('.find'); await box.locator('input').fill('re');
+  await box.locator('[data-hit]').first().waitFor();
+  const kept = await page.evaluate(() => { const q = (s: string) => [...document.querySelectorAll<HTMLElement>(s)], input = document.querySelector<HTMLInputElement>('#finder input')!, before = new Map(q('[data-hit]').map(b => [b.querySelector('b')!.textContent, b])); input.value = 'react'; input.dispatchEvent(new Event('input', { bubbles: true })); const same = q('[data-hit]').filter(b => before.has(b.querySelector('b')!.textContent)); return { same: same.length, kept: same.filter(b => before.get(b.querySelector('b')!.textContent) === b).length }; });
+  expect(kept.same).toBeGreaterThan(0); expect(kept.kept).toBe(kept.same);
+  // Every result is listed once, whatever is typed.
+  for (const word of ['a', 'e', 'python']) { await box.locator('input').fill(word); const n = await box.locator('[data-hit]').count(); expect(await box.locator('[data-hit]').evaluateAll(l => new Set(l.map(b => b.id)).size)).toBe(n); expect(n).toBeGreaterThan(0); }
+  await page.keyboard.press('Escape'); await expect(box).toHaveClass(/closing/);
+  await page.evaluate(() => document.querySelector<HTMLElement>('.find')!.click()); await page.waitForTimeout(500); await expect(box).toBeVisible(); await expect(box).not.toHaveClass(/closing/);
+  await page.keyboard.press('Escape'); await expect(box).toBeHidden(); await expect.poll(() => page.evaluate(() => (window as any).playground.engine.frozen)).toBe(false);
 });

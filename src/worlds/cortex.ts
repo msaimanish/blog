@@ -71,6 +71,7 @@ export class Cortex extends World {
     const top = H * (1 - 164 / innerHeight), under = base + name / unit * 2.02;
     this.stage.scale.setScalar(Math.min(1.02, room / (this.R + 1.05), tall ? (top - under) / 9.1 : .8));
     this.stage.position.set(tall ? x : x - W * .035, tall ? (top + under) / 2 : H * .1, 0);
+    const front = 15 - this.R * Math.cos(this.tilt) * this.stage.scale.x; this.rate = front / 15 * 2 * H / innerHeight / (this.R * this.stage.scale.x); this.middle = this.stage.position.y / H;
     // Every way home looks straight at the brain.
     this.entry.position.set(this.stage.position.x, this.stage.position.y, 17.6);
     // The lake lies just under the lowest portal, and its horizon crosses the middle of the view.
@@ -92,11 +93,10 @@ export class Cortex extends World {
   private leading = -1; onLead?: (p: Portal) => void;
   lead() { if (this.leading < 0) this.leading = G.uTime.value; }
   exit() { this.leading = -1; }
-  /** A portal opens once there is a finished world behind it. */
-  private open = new Map<string, number>();
-  unlock(name: string) { this.open.set(name, G.uTime.value); }
   turn(by: number) { this.extra += by * tau / 6; }
-  spin(dx: number) { this.angle -= dx * .005; this.speed = Math.max(-1.6, Math.min(1.6, -dx * .16)); this.held = .12; }
+  /** Dragged: the portal under the finger keeps up with it, whichever side of the ring it is on. The hand's small jumps are evened out. */
+  private pull = 0; private rate = .005; private middle = 0;
+  spin(dx: number, from = -1) { this.pull += dx * this.rate * (from > this.middle ? 1 : -1); this.held = .14; }
   /** Seen from the doorway: only the brain, gathering. The rest appears once you are inside. */
   wait() { this.waiting = true; this.lettering!.visible = false; }
   private since = -1;
@@ -107,7 +107,7 @@ export class Cortex extends World {
     if (active) { if (this.born < 0) { this.born = time; this.lettering!.visible = true; this.lettering!.born = time + (this.waiting ? .3 : 0); } }
     const wait = this.waiting && this.born < 0, age = this.born < 0 ? 9 : time - this.born;
     // The brain gathers while the visitor stands outside, or on arrival if they came straight in.
-    this.brain.material.uniforms.uForm.value = reduced.matches ? 1 : this.waiting ? smooth(time - this.since, .4, 3.6) : active || this.born >= 0 ? smooth(age, .1, 2.6) : 1;
+    this.brain.material.uniforms.uForm.value = reduced.matches ? 1 : this.waiting ? smooth(time - this.since, .15, 2.4) : active || this.born >= 0 ? smooth(age, .1, 2.6) : 1;
     this.brain.tick(time, dt, G.uMid.value);
     this.lantern.material.uniforms.uP.value = .3 * (1 - .85 * this.brain.energy);
     this.flare.material.uniforms.uP.value = .62 * this.brain.energy ** 1.5 * Math.min(1, (time - this.brain.material.uniforms.uShock.value) * 8);
@@ -116,27 +116,29 @@ export class Cortex extends World {
     if (!wait) this.lettering?.tick(time, dt);
     // The lake answers the brain: a shock runs out through its cracks, and crystals grow in as you arrive.
     cold.uShock.value = this.brain.material.uniforms.uShock.value; cold.uEnergy.value = this.brain.energy;
-    cold.uGrow.value = reduced.matches ? 1 : this.born < 0 ? (this.waiting ? smooth(time - this.since, 1.2, 4) : 1) : Math.max(this.waiting ? 1 : 0, smooth(age, .3, 3.2));
+    cold.uGrow.value = reduced.matches ? 1 : this.born < 0 ? (this.waiting ? smooth(time - this.since, .4, 2.6) : 1) : Math.max(this.waiting ? 1 : 0, smooth(age, .3, 3.2));
     this.lake.tick(dt, active);
     for (const f of this.frozen) f.tick(time, dt, 0);
     // It slows to a stop under the pointer, so a portal can be read and clicked, and coasts on after a drag.
     this.held -= dt;
     const still = reduced.matches || this.exits.some(p => p.hoverGoal > 0) || this.held > 0;
-    this.speed = damp(this.speed, still ? 0 : .085, still ? 6 : 1.1, dt);
+    if (this.held <= 0) this.speed = damp(this.speed, still ? 0 : .085, still ? 6 : 1.1, dt);
     const step = this.extra * (1 - Math.exp(-3.4 * dt)); this.extra -= step;
-    this.angle += step + (this.held > 0 ? 0 : this.speed * dt);
+    const pulled = this.pull * (1 - Math.exp(-15 * dt)); this.pull -= pulled;
+    if (this.held > 0 && dt > 0) this.speed = damp(this.speed, Math.max(-1.6, Math.min(1.6, pulled / dt)), 12, dt); // let go, and it coasts at the speed it had
+    this.angle += step + pulled + (this.held > 0 ? 0 : this.speed * dt);
     const work = this.exits[0], led = active && this.leading >= 0 ? time - this.leading : -1;
     if (led >= 0) work.push = 1;
     if (active && work.push > .02) {
-      const off = Math.atan2(Math.sin(.3 - this.angle), Math.cos(.3 - this.angle)); this.extra = this.held = 0;
+      const off = Math.atan2(Math.sin(.3 - this.angle), Math.cos(.3 - this.angle)); this.extra = this.held = this.pull = 0;
       this.angle += off * (1 - Math.exp(-(led >= 0 ? 6.5 : 2.4 * work.push) * dt));
       if (led > .12 && Math.abs(off) < .3 && work.open > .96) { this.leading = -1; this.onLead?.(work); }
     }
     const n = this.exits.length;
     this.exits.forEach((p, i) => {
       const a = i / n * tau - this.angle + .3;
-      const since = this.open.has(p.to) ? time - this.open.get(p.to)! : -1;
-      p.open = wait || since < 0 ? 0 : Math.max(smooth(age, .7 + i * .1, 1.6 + i * .1), i ? 0 : smooth(led, 0, .5)) * smooth(since, 0, .8);
+      // All of them open as you arrive, one just after the other, whether or not their worlds have finished loading.
+      p.open = wait ? 0 : Math.max(smooth(age, .05 + i * .06, .6 + i * .06), i ? 0 : smooth(led, 0, .4));
       p.position.set(Math.sin(a) * this.R, -Math.cos(a) * this.R * Math.sin(this.tilt), Math.cos(a) * this.R * Math.cos(this.tilt));
       if (active) { p.lookAt(cam.position); p.quaternion.multiply(turnY(-.1 * Math.sin(a))); }
       p.push = Math.max(p.push * (1 - 2.4 * dt), 0);
