@@ -32,7 +32,7 @@ function isExternal(href?: string) {
 const BASE = process.env.NEXT_PUBLIC_BASE ?? '';
 function local(href?: string) {
   if (!BASE || !href) return href;
-  const path = href.replace(/^https:\/\/(www\.)?msaimanish\.tech(?=\/|$)/, '');
+  const path = href.replace(/^https:\/\/(www\.)?msaimanish\.tech(?=\/|$)/, '').replace(/^\/#(blog|contact)$/, '/$1'); // the model writes these two like the sections
   if (path !== href && /^\/?$/.test(path)) return '/';
   return /^\/(?!\/)/.test(path) && path !== BASE && !path.startsWith(`${BASE}/`) ? BASE + path : path;
 }

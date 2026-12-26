@@ -98,9 +98,9 @@ for (const [width, height] of [[390, 780], [1024, 700], [1440, 820]]) test(`a li
   expect(r.under, 'its heading is clear of the bar').toBe(false); expect(r.top).toBeLessThan(height / 2);
 });
 test('links in chat answers lead where they say, written out or not', async ({ page }) => {
-  const drive = 'https://drive.google.com/file/d/abc_1/view', message = `Resume: ${drive}. [Site](https://www.msaimanish.tech) [Home](/) [Work](/#projects) [Post](https://www.msaimanish.tech/blog/how-i-built-ghostnet) [Classic](https://www.msaimanish.tech/classic) [${drive}](${drive})`;
+  const drive = 'https://drive.google.com/file/d/abc_1/view', message = `Resume: ${drive}. [Site](https://www.msaimanish.tech) [Home](/) [Work](/#projects) [Blog](/#blog) [Post](https://www.msaimanish.tech/blog/how-i-built-ghostnet) [Classic](https://www.msaimanish.tech/classic) [${drive}](${drive})`;
   await page.route('**/api/chat', r => r.fulfill({ json: { message } })); await page.goto('/classic/'); await page.locator('.chat-launch').click(); await page.locator('.chat-starters button').first().click(); await page.waitForSelector('.chat-markdown a');
-  expect(await page.locator('.chat-markdown a').evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual([drive, '/', '/classic/', '/classic/#projects', '/classic/blog/how-i-built-ghostnet', '/classic', drive]);
+  expect(await page.locator('.chat-markdown a').evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual([drive, '/', '/classic/', '/classic/#projects', '/classic/blog', '/classic/blog/how-i-built-ghostnet', '/classic', drive]);
 });
 test('without JavaScript there is a way to the classic site, and posts can be read', async ({ browser }) => {
   const c = await browser.newContext({ javaScriptEnabled: false }), page = await c.newPage();
