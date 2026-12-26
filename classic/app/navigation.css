@@ -77,6 +77,7 @@ html .site-controls .nav-glass .nav-link {
   background: transparent; border: 0; -webkit-tap-highlight-color: transparent;
 }
 html .site-controls .nav-glass .nav-link.active { color: var(--nav-selected-text); }
+html .site-controls .nav-glass .nav-link:focus-visible { outline: 2px solid var(--iris); outline-offset: 2px; border-radius: 99px; }
 @media (hover:hover) {
   html .site-controls .nav-glass .nav-link:not(.active):hover {
     color: var(--iris); background: var(--nav-hover);

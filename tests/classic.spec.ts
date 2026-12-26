@@ -14,7 +14,7 @@ test('one click leaves for the classic site, from the door and from any page, an
   await page.getByRole('link', { name: '3D site' }).click(); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 });
   await open(page, '#/work'); await reaches(page, 'work'); await page.locator('.skip').click(); await classic(page); expect(page.url()).toMatch(/\/classic\/#projects$/);
 });
-for (const [from, to] of [['/', '/classic/'], ['/#/toolkit', '/classic/#toolkit'], ['/contact', '/classic/contact/'], ['/blog', '/classic/blog/'], ['/blog/how-i-built-ghostnet/', '/classic/blog/how-i-built-ghostnet/'], ['/#/notes/how-i-built-ghostnet/read', '/classic/blog/how-i-built-ghostnet/']])
+for (const [from, to] of [['/', '/classic/'], ['/#/toolkit', '/classic/#toolkit'], ['/work/', '/classic/#projects'], ['/blog/#how-i-built-ghostnet', '/classic/blog/how-i-built-ghostnet/'], ['/contact', '/classic/contact/'], ['/blog', '/classic/blog/'], ['/blog/how-i-built-ghostnet/', '/classic/blog/how-i-built-ghostnet/'], ['/#/notes/how-i-built-ghostnet/read', '/classic/blog/how-i-built-ghostnet/']])
   test(`without WebGL, ${from} opens ${to}`, async ({ page }) => {
     await blind(page, 'none'); await page.goto(from); await classic(page); expect(page.url().replace(/^https?:\/\/[^/]+/, '')).toBe(to);
     await page.waitForTimeout(400); await expect(page.locator('.to-3d'), 'no way back to something it can’t show').toHaveCount(0);
@@ -88,7 +88,7 @@ test('on phones the classic site ends with its page, with no strip below for the
 });
 test('the way back opens the same page of the 3D site', async ({ page }) => {
   await page.goto('/classic/blog/how-i-built-ghostnet/'); await expect(page.locator('.to-3d')).toHaveAttribute('href', '/blog/how-i-built-ghostnet');
-  await page.goto('/classic/contact/'); await page.locator('.to-3d').click(); await expect(page).toHaveURL(/[^c]\/contact$/); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 });
+  await page.goto('/classic/contact/'); await page.locator('.to-3d').click(); await expect(page).toHaveURL(/[^c]\/contact$/); await reaches(page, 'contact');
 });
 for (const [width, height] of [[390, 780], [1024, 700], [1440, 820]]) test(`a link in a chat answer shows the part it leads to at ${width}x${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height }); await page.route('**/api/chat', r => r.fulfill({ json: { message: '[See his experience](/#experience)' } }));

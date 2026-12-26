@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -74,9 +75,10 @@ export default function Home() {
         <PortfolioObjects />
         <div className="work-gallery">
           {projects.map((project, index) => (
+            <Fragment key={project.name}>
+            {!project.featured && projects[index - 1]?.featured && <h3 className="more-projects">More projects</h3>}
             <Glass
               className={`project-card${project.featured ? ' project-card--featured' : ''}`}
-              key={project.name}
             >
               <div className="project-body">
                 <Contours index={index} />
@@ -91,6 +93,7 @@ export default function Home() {
                   </div>
                 </div>
                 <p>{project.desc}</p>
+                {project.proof && <p className="project-proof">{project.proof}</p>}
                 <div className="tech-line">{project.stack}</div>
                 <div className="project-links">
                   <a href={project.href} target="_blank" rel="noreferrer" className="arrow-link">
@@ -101,6 +104,7 @@ export default function Home() {
                 </div>
               </div>
             </Glass>
+            </Fragment>
           ))}
         </div>
       </section>

@@ -6,7 +6,7 @@
 
 /* Monochrome palette only: preserve the existing layout and animations. */
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --bg: #ffffff;
   --fg: #111111;
   --muted: #666666;
@@ -363,7 +363,7 @@ body::before {
 
 /* Dark theme. It overrides colour tokens and remaining hard-coded light-theme colours. */
 html[data-theme='dark'] {
-  color-scheme: dark;
+  color-scheme: only dark;
   --bg: #0b0b0b;
   --fg: #f4f4f4;
   --muted: #a3a3a3;

@@ -54,6 +54,7 @@ const projectNotes = projects.map((project) =>
     project.latest ? `Latest project: ${project.name}` : project.name,
     project.desc,
     project.notes,
+    project.proof && `Recorded result: ${project.proof}`,
     `Technology: ${project.stack}`,
     `${project.action ?? (project.source ? 'App' : 'GitHub')}: ${project.href}`,
     project.source && `${project.sourceLabel ?? 'GitHub'}: ${project.source}`,

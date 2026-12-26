@@ -30,7 +30,7 @@ The 3D site at msaimanish.tech. It began as a playground beside the previous sit
 
 **Light.** One visible source per world (a sun, a moon, or the brain itself), one key light on the object being read (`engine/rig.ts`), softboxes for reflections (`objects/studio.ts`), and a faint glow. No light shafts, lens flare or live shadows: they cost half the frame and buried the content.
 
-**Opening.** A visit starts outside, on a dark shore, in front of one doorway (`worlds/threshold.ts`). "Step inside." and two buttons are all there is to read, and only opacity and transforms move there, so it stays smooth while the site is being built behind it (the home page does the introducing). Only the doorway is built before the buttons appear; the world behind it comes into view a moment later, and the other pages are built one at a time after that. Portals never wait for them: each opens on arrival with a small picture of its place (`content/windows`, retaken with `npm run windows` after a world changes its looks), and the live view comes through the glass when it is ready. Anyone who asks for a page early is taken there as soon as it is ready. Enter, a scroll, a swipe, a key or a click on the doorway flies through it, and all of them run the same `enter` step in `main.ts`. Links to other worlds put that world in the doorway instead.
+**Opening.** A first visit to Home starts outside, on a dark shore, in front of one doorway (`worlds/threshold.ts`). "Step inside." and two buttons are all there is to read, and only opacity and transforms move there, so it stays smooth while the site is being built behind it (the home page does the introducing). Only the doorway is built before the buttons appear; the world behind it comes into view a moment later, and the other pages are built one at a time after that. Portals never wait for them: each opens on arrival with a small picture of its place (`content/windows`, retaken with `npm run windows` after a world changes its looks), and the live view comes through the glass when it is ready. Anyone who asks for a page early is taken there as soon as it is ready. Enter, a scroll, a swipe, a key or a click on the doorway flies through it, and all of them run the same `enter` step in `main.ts`. Links to other worlds put that world in the doorway instead.
 
 **Speed.** Budget: under 10 ms a frame at 1440x900 on a base M1. Packed-float targets, a small glow chain (`engine/post.ts`), all portal views redrawn every frame at the size they appear (fewer per frame on phones, or if the machine can't keep up; a view stays fixed to its frame between drawings), no CSS blur over the canvas. Each world's resolution is measured once while loading, so a heavy one never softens the rest.
 
@@ -55,6 +55,12 @@ The 3D site at msaimanish.tech. It began as a playground beside the previous sit
 - Works by keyboard, touch and with reduced motion. A plain text view holds everything.
 - Nothing here writes to the blog repo.
 - Nothing loads from other servers. The letters used in 3D (the name and the seven page titles) are baked into `content/letters.json`, because three's font loader fetches a script from a CDN.
+
+**Addresses**
+- Every page has a plain one (`/work`, `/about`, `/blog`, `/blog/<post>`), kept in `content/address.ts`. The stop follows a `#`: `/work#nexcord`. Old `/#/work/nexcord` links are turned into the new form.
+- The build writes a page for each, with its own title, description and words taken from `content/panels.ts`, so search engines and browsers without JavaScript get them too.
+- The opening is for a first visit to Home. A link to a page opens that page, and the sound choice is remembered in the browser. To see the opening again, use a private window.
+- Results quoted beside a project (`proof` in `content/portfolio.ts`) come from that project's own repository. Leave it out rather than guess.
 
 **Without 3D**
 - "Skip 3D" is on the opening and on every page: the one solid button of the bar, or in the free bottom corner on phones. It opens the classic site at `/classic`, on the matching page. "3D site" leads back.

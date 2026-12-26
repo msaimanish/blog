@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { aim, jump, misfits, open, reaches, state, type Handle } from './helpers';
+import { everything, aim, jump, misfits, open, reaches, state, type Handle } from './helpers';
 
 test('scrolling walks through a world and out of its portal', async ({ page }) => {
   const errors = await open(page, '#/toolkit');
@@ -23,7 +23,7 @@ test('portals on the hub can be clicked, by name and by picture', async ({ page 
   let at = await aim(page, 'Work'); await page.mouse.move(at.x, at.y, { steps: 4 }); await page.waitForTimeout(400);
   at = await aim(page, 'Work'); await page.mouse.click(at.x, at.y);
   await reaches(page, 'work');
-  await expect(page).toHaveURL(/#\/work$/);
+  await expect(page).toHaveURL(/[^#]\/work$/);
   await page.keyboard.press('Escape');
   await reaches(page, 'cortex');
   await page.waitForTimeout(500);
@@ -90,7 +90,7 @@ test('music plays, moves the picture, and can be switched off', async ({ page })
 });
 test('reduced motion fades between worlds', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await open(page, '#/work');
+  await open(page, '#/work'); await everything(page);
   await jump(page, 'about');
   await expect.poll(async () => (await state(page)).world, { timeout: 2500 }).toBe('about');
 });
@@ -151,15 +151,14 @@ test('only the object being read is on show', async ({ page }) => {
 
 test('addresses from the previous site still open the right thing', async ({ page, request }) => {
   await page.goto('/blog/how-i-built-ghostnet');
-  await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); await page.click('#quiet');
   await expect(page.locator('dialog[open] article h1')).toContainText('GHOSTNET', { timeout: 30_000 });
-  expect(page.url()).toContain('/#/notes/how-i-built-ghostnet/read');
-  await page.goto('/contact'); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); await page.click('#quiet');
+  expect(page.url()).toMatch(/\/blog\/how-i-built-ghostnet$/);
+  await page.goto('/contact');
   await reaches(page, 'contact');
-  await page.goto('/blog'); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); await page.click('#quiet');
+  await page.goto('/blog');
   await reaches(page, 'notes');
   const map = await (await request.get('/sitemap.xml')).text(), links = [...map.matchAll(/<loc>https:\/\/www\.msaimanish\.tech(.*?)<\/loc>/g)].map(m => m[1]);
-  expect(links).toHaveLength(8);
+  expect(links).toHaveLength(12);
   // The local server only finds a folder's own page with a slash at the end; Vercel finds it either way.
   for (const link of links) expect(await (await request.get(link.replace(/\/?$/, '/'))).text()).toContain(`<link rel="canonical" href="https://www.msaimanish.tech${link}"`);
 });

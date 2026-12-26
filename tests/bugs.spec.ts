@@ -26,13 +26,13 @@ test('back closes the search instead of leaving the page', async ({ page }) => {
 test('opening and closing the search in a hurry stays on the page', async ({ page }) => {
   await open(page, '#/work'); await reaches(page, 'work'); const box = page.locator('#finder');
   for (let i = 0; i < 8; i++) { await page.keyboard.press('/'); await page.keyboard.press('Escape'); }
-  await page.waitForTimeout(600); await expect(box).not.toHaveAttribute('open', ''); expect(await page.evaluate(() => [location.hash, history.state, (window as any).playground.engine.frozen])).toEqual(['#/work', null, false]);
+  await page.waitForTimeout(600); await expect(box).not.toHaveAttribute('open', ''); expect(await page.evaluate(() => [location.pathname, history.state, (window as any).playground.engine.frozen])).toEqual(['/work', null, false]);
   await page.keyboard.press('/'); await expect(box).toHaveAttribute('open', ''); await page.waitForTimeout(200); await page.goBack(); await expect(box).not.toHaveAttribute('open', ''); expect(await state(page)).toMatchObject({ world: 'work' });
   // Closed by Back and opened again before the browser has reported it.
   await page.waitForTimeout(300); await page.keyboard.press('/'); await page.waitForTimeout(200);
   await page.evaluate(() => new Promise<void>(done => { addEventListener('popstate', () => { dispatchEvent(new KeyboardEvent('keydown', { key: '/' })); done(); }, { once: true }); history.back(); }));
   await expect(box).toHaveAttribute('open', ''); await page.waitForTimeout(200); await page.keyboard.press('Escape');
-  await expect.poll(() => page.evaluate(() => [location.hash, history.state, (window as any).playground.engine.frozen])).toEqual(['#/work', null, false]);
+  await expect.poll(() => page.evaluate(() => [location.pathname, history.state, (window as any).playground.engine.frozen])).toEqual(['/work', null, false]);
 });
 test('an open post names the tab', async ({ page }) => {
   await open(page, '#/notes/how-i-built-ghostnet/read'); await expect(page.locator('#reader')).toHaveAttribute('open', '', { timeout: 15_000 });
@@ -63,6 +63,6 @@ test('names in the scene wait for their typeface', async ({ page }) => {
   await open(page); await everything(page); const right = await widths();
   await page.route(/\.woff2/, async r => { await new Promise(f => setTimeout(f, 9000)); await r.continue(); });
   await page.context().clearCookies(); const cdp = await page.context().newCDPSession(page); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
-  await page.reload(); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); await page.click('#quiet'); await everything(page);
+  await page.reload(); await everything(page);
   await expect.poll(widths, { timeout: 20_000 }).toEqual(right);
 });

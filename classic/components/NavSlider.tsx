@@ -6,7 +6,7 @@ import { resume } from '@/lib/portfolio';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 const links = [
-  { href: '/', label: 'About' },
+  { href: '/', label: 'Home' },
   { href: '/contact', label: 'Contact' },
   { href: '/blog', label: 'Blog' },
 ];

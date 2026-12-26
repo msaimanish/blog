@@ -53,5 +53,5 @@ test('the last place asked for in mid-flight is the one that opens, and only onc
   await open(page); await everything(page); await page.waitForTimeout(1000);
   await page.evaluate(() => { location.hash = '#/work'; }); await page.waitForTimeout(250);
   await page.evaluate(() => { location.hash = '#/about'; }); await page.waitForTimeout(60); await page.evaluate(() => { location.hash = '#/contact'; });
-  await reaches(page, 'contact'); await page.waitForTimeout(2500); expect((await state(page)).world).toBe('contact'); expect(page.url()).toContain('#/contact');
+  await reaches(page, 'contact'); await page.waitForTimeout(2500); expect((await state(page)).world).toBe('contact'); expect(page.url()).toMatch(/\/contact$/);
 });

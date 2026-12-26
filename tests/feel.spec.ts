@@ -16,8 +16,8 @@ test('scrolling in from the opening leaves the opening behind', async ({ page })
   await page.waitForTimeout(700); await page.mouse.wheel(0, -400); await page.waitForTimeout(400);
   expect((await state(page)).world).toBe('cortex');
 });
-test('a key walks in, to the place the address names', async ({ page }) => {
-  await ready(page, '#/about'); await page.keyboard.press('ArrowDown'); await inside(page, 'about');
+test('a key walks in', async ({ page }) => {
+  await ready(page); await page.keyboard.press('ArrowDown'); await inside(page, 'cortex');
 });
 test('nothing is needed from other servers', async ({ page }) => {
   const outside: string[] = []; page.on('request', r => { if (/^http/.test(r.url()) && !r.url().includes('localhost')) outside.push(r.url()); });
@@ -107,8 +107,8 @@ test('a post has its own address, and Back closes it', async ({ page }) => {
   await open(page, '#/notes/how-i-built-ghostnet/read');
   await expect(page.locator('#reader h1')).toContainText('GHOSTNET', { timeout: 10_000 });
   await page.locator('#reader nav button').first().click(); await expect(page.locator('#reader h1')).not.toContainText('GHOSTNET');
-  await page.keyboard.press('Escape'); await expect(page.locator('#reader')).toBeHidden(); await expect(page).not.toHaveURL(/read$/);
-  await page.keyboard.press('ArrowDown'); await page.locator('#panel [data-read]').first().click(); await expect(page).toHaveURL(/read$/);
+  await page.keyboard.press('Escape'); await expect(page.locator('#reader')).toBeHidden(); await expect(page).toHaveURL(/\/blog#/);
+  await page.keyboard.press('ArrowDown'); await page.locator('#panel [data-read]').first().click(); await expect(page).toHaveURL(/\/blog\/[a-z-]+$/);
   await page.goBack(); await expect(page.locator('#reader')).toBeHidden(); expect((await state(page)).world).toBe('notes');
 });
 test('every portal is named in solid letters, with nothing painted behind them', async ({ page }) => {
@@ -158,10 +158,11 @@ test('a page asked for before it is ready still opens', async ({ page }) => {
   await open(page); await jump(page, 'contact'); await reaches(page, 'contact');
 });
 test('walking in before the world is ready works, and happens once', async ({ page }) => {
-  await page.route(/assets\/work-.*\.js/, async r => { await new Promise(d => setTimeout(d, 2500)); await r.continue(); });
-  await ready(page, '#/work');
+  // The brain is the heavy part of Home: hold its first step back.
+  await page.addInitScript(() => { const real = window.setTimeout; let held = true; (window as any).release = () => { held = false; }; window.setTimeout = ((f: any, ms: number, ...a: any[]) => ms === 12 && held ? real(function wait() { held ? real(wait, 50) : f(...a); }, 50) : real(f, ms, ...a)) as any; });
+  await ready(page);
   await page.click('#quiet'); await expect(page.locator('.wait')).toHaveText('Opening'); await expect(page.locator('.wait')).toBeVisible();
-  await inside(page, 'work');
+  await page.evaluate(() => (window as any).release()); await inside(page, 'cortex');
 });
 test('the name holds still while the brain beats', async ({ page }) => {
   await open(page);

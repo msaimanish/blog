@@ -91,7 +91,7 @@ test('two fingers never move the scene, and one still does after', async ({ page
 test('it begins again when the phone takes the graphics away', async ({ page }) => {
   await open(page, '#/about'); await reaches(page, 'about');
   const again = page.waitForEvent('load'); await engine(page, e => { e.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); }); await again;
-  await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); expect(page.url()).toContain('#/about');
+  await reaches(page, 'about'); expect(page.url()).toMatch(/\/about$/);
 });
 test('turning the portals with a finger is steady: no jumps, no swinging view, no picture slipping in its frame', async ({ page }) => {
   await open(page); await everything(page); await page.waitForTimeout(3500);

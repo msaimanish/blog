@@ -11,8 +11,8 @@ export const intro = {
 };
 
 export const project = (i: number) => {
-  const p = projects[i] as (typeof projects)[number] & { action?: string; source?: string; sourceLabel?: string; article?: string; featured?: boolean };
-  return `<p class="kind">${p.featured ? '<b>Featured</b> / ' : ''}${p.type}</p><h2>${p.name}</h2><p>${p.desc}</p>${tech(p.stack)}
+  const p = projects[i] as (typeof projects)[number] & { action?: string; source?: string; sourceLabel?: string; article?: string; featured?: boolean; proof?: string };
+  return `<p class="kind">${p.featured ? '<b>Featured</b> / ' : ''}${p.type}</p><h2>${p.name}</h2><p>${p.desc}</p>${p.proof ? `<p class="proof">${p.proof}</p>` : ''}${tech(p.stack)}
     <div class="links">${link(p.href, p.action ?? (p.source ? 'Open app' : 'Explore project'), true)}${p.source ? link(p.source, p.sourceLabel ?? 'GitHub') : ''}${p.article ? `<button class="plain" data-read="${p.article.split('/').pop()}">Build story</button>` : ''}</div>`;
 };
 

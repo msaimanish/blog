@@ -228,7 +228,7 @@ html .site-shell :is(.section-heading h2,.page-title) em, html[data-theme='dark'
 .work-gallery .project-card:nth-child(5n+3), .experience-section { --accent: #ed833a; }
 .work-gallery .project-card:nth-child(5n+4), .opensource-section { --accent: #289eda; }
 .work-gallery .project-card:nth-child(5n), .timeline-section { --accent: #ed5691; }
-.work-gallery { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; grid-auto-rows: 1fr; }
+.work-gallery { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
 html .work-gallery .project-card, html[data-theme='dark'] .work-gallery .project-card {
   --tint: color-mix(in srgb,var(--accent) 28%,transparent);
   --highlight: color-mix(in srgb,var(--ink) 52%,var(--accent));
@@ -269,6 +269,8 @@ html .work-gallery .project-card:is([data-lg-hot],:focus-within) {
 .project-body .project-top { display: block; color: var(--quiet); font: 11px/1.45 var(--mono); letter-spacing: .015em; }
 .site-shell .project-body h3 { font: 600 clamp(22px,6.4cqw,33px)/1.08 var(--display) !important; letter-spacing: -.045em; margin: 9px 0 0 !important; }
 .project-body p { font-size: clamp(14px,2.85cqw,15.5px); line-height: 1.55; color: var(--quiet); margin: 0; }
+.site-shell .work-gallery .more-projects { grid-column: 1 / -1; align-self: end; font: 600 clamp(24px,3vw,34px)/1.1 var(--display); letter-spacing: -.04em; margin: 34px 0 4px; }
+.project-body .project-proof { color: var(--ink); margin-top: 11px; padding-left: 12px; border-left: 2px solid var(--accent); }
 .work-gallery .project-body .tech-line { color: var(--highlight); margin: 13px 0 20px; font-size: 11px; line-height: 1.55; }
 .project-body .project-links {
   width: 100% !important; border-top: 1px solid color-mix(in srgb,var(--accent) 14%,var(--rule)); margin-top: auto;

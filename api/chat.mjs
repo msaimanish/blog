@@ -79,8 +79,33 @@ var projects = [
 		artwork: "nexcord",
 		type: "Agentic AI · Incident management",
 		desc: "Detects conflicting rooms and schedules, proposes a fix for human approval, then verifies the change and records an audit trail.",
+		proof: "In 54 simulated scenarios, every one ended as expected and no unsafe action was taken.",
 		stack: "Python · LangGraph · MCP · PostgreSQL · pgvector",
 		href: "https://github.com/msaimanish/NexCord",
+		featured: true
+	},
+	{
+		name: "SIFSentinel",
+		notes: "Classifies Serious Injury and Fatality (SIF) precursors in incident, near-miss and unsafe-condition reports. Maps IOGP Life-Saving Rules, prioritizes reports in a dashboard and finds similar cases using sentence embeddings. The classifier is TF-IDF with logistic regression in scikit-learn. PyTorch only runs the sentence embeddings. Runs with Docker Compose.",
+		artwork: "sifsentinel",
+		type: "AI · NLP · Safety intelligence",
+		desc: "Reads incident and near-miss reports, flags serious-injury precursors, and retrieves similar cases to help prioritize risk.",
+		stack: "Python · scikit-learn · FastAPI · PostgreSQL · pgvector · Next.js · Docker",
+		href: "https://github.com/msaimanish/sifsentinel-final",
+		featured: true
+	},
+	{
+		name: "GHOSTNET",
+		notes: "A shared Kotlin protocol powers Android and a JVM simulator. A local FastAPI and SQLite coordinator tracks signed updates. The replay simulates packet loss, retries and acknowledgements. Delivery is not guaranteed. Use official services for real emergencies.",
+		artwork: "ghostnet",
+		type: "Offline systems · Android",
+		desc: "A prototype for connectivity drills. Android phones carry encrypted incident reports between disconnected sites and deliver them to a local coordinator.",
+		proof: "In testing, its Kotlin and Python code each turned away 1,000 malformed messages.",
+		stack: "Kotlin · Android · Python · Next.js",
+		href: "https://ghostnet-rust.vercel.app/replay/",
+		action: "Replay demo",
+		source: "https://github.com/msaimanish/ghostnet",
+		article: "/blog/how-i-built-ghostnet",
 		featured: true
 	},
 	{
@@ -88,12 +113,13 @@ var projects = [
 		artwork: "invoice-reviewer",
 		type: "Document AI · Three-way matching",
 		desc: "Checks invoice prices against the purchase order and quantities against goods receipts. You confirm uncertain matches before the app checks those lines.",
+		proof: "On two test invoices with four known errors, it found one unaided and all four once the matches were confirmed.",
 		stack: "JavaScript · PDF.js · Node.js · Gemini · Vercel AI SDK",
 		href: "https://invoice-reviewer-rose.vercel.app/",
 		action: "Try demo",
 		source: "https://github.com/msaimanish/invoice-reviewer-template",
 		sourceLabel: "GitHub template",
-		featured: false,
+		featured: true,
 		latest: true,
 		notes: "Also called Invoice Discrepancy Reviewer (invoice-reviewer). Use synthetic files on the public demo. Choose New review, then Use sample files. PDF.js reads text PDFs locally, or Gemini extracts items from scans. The order and receipts are CSV files. The sample bills 50 flanges at ₹120 each, while the order lists ₹100 each and only 40 arrived. It flags a ₹20 unit price difference and 10 excess units billed. Reviewers can export results as CSV."
 	},
@@ -110,19 +136,6 @@ var projects = [
 		featured: false
 	},
 	{
-		name: "GHOSTNET",
-		notes: "A shared Kotlin protocol powers Android and a JVM simulator. A local FastAPI and SQLite coordinator tracks signed updates. The replay simulates packet loss, retries and acknowledgements. Delivery is not guaranteed. Use official services for real emergencies.",
-		artwork: "ghostnet",
-		type: "Offline systems · Android",
-		desc: "A prototype for connectivity drills. Android phones carry encrypted incident reports between disconnected sites and deliver them to a local coordinator.",
-		stack: "Kotlin · Android · Python · Next.js",
-		href: "https://ghostnet-rust.vercel.app/replay/",
-		action: "Replay demo",
-		source: "https://github.com/msaimanish/ghostnet",
-		article: "/blog/how-i-built-ghostnet",
-		featured: false
-	},
-	{
 		name: "Raid Relay",
 		notes: "Built for the Codex x TwitchCon Hackathon. Quests adapt to raid size to give incoming viewers a shared activity in the first 60 seconds.",
 		artwork: "raid-relay",
@@ -130,16 +143,6 @@ var projects = [
 		desc: "Turns a Twitch raid into a quest that travels between channels. Incoming viewers form a party and decide the next move together.",
 		stack: "Python · Twitch API · EventSub · LLM APIs · Agentic AI",
 		href: "https://github.com/msaimanish/raid-relay",
-		featured: false
-	},
-	{
-		name: "SIFSentinel",
-		notes: "Classifies Serious Injury and Fatality (SIF) precursors in incident, near-miss and unsafe-condition reports. Maps IOGP Life-Saving Rules, prioritizes reports in a dashboard and finds similar cases using sentence embeddings. Also uses scikit-learn and Docker Compose.",
-		artwork: "sifsentinel",
-		type: "AI · NLP · Safety intelligence",
-		desc: "Reads incident and near-miss reports, flags serious-injury precursors, and retrieves similar cases to help prioritize risk.",
-		stack: "Python · PyTorch · FastAPI · PostgreSQL · pgvector · Next.js · Docker",
-		href: "https://github.com/msaimanish/sifsentinel-final",
 		featured: false
 	},
 	{
@@ -250,6 +253,7 @@ ${projects.map((project) => [
 	project.latest ? `Latest project: ${project.name}` : project.name,
 	project.desc,
 	project.notes,
+	project.proof && `Recorded result: ${project.proof}`,
 	`Technology: ${project.stack}`,
 	`${project.action ?? (project.source ? "App" : "GitHub")}: ${project.href}`,
 	project.source && `${project.sourceLabel ?? "GitHub"}: ${project.source}`,

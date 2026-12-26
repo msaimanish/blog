@@ -7,6 +7,7 @@ import { Engine } from './engine/engine';
 import type { Portal } from './engine/portal';
 import { G, clamp, reduced, smooth } from './engine/shared';
 import type { World } from './engine/world';
+import { address, route } from './content/address';
 import { $, UI } from './ui/ui';
 import { Finder } from './ui/finder';
 import { MAP, type Place } from './worlds/map';
@@ -15,12 +16,10 @@ import { Threshold } from './worlds/threshold';
 
 const body = document.body;
 const player = new Player();
-// Addresses from the previous site, /blog, /blog/<post> and /contact, open the same thing here.
-{
-  const [, page, slug] = location.pathname.split('/');
-  if (page === 'blog' || page === 'contact') history.replaceState(null, '', page === 'contact' ? '/#/contact' : slug ? `/#/notes/${slug}/read` : '/#/notes');
-}
-const route = () => { const [, place, stop, mode] = location.hash.split('/'); return { place: (place && place in MAP ? place : 'cortex') as Place, stop: stop ?? '', read: mode === 'read' ? stop : '' }; };
+/** With sound or without: asked once, then remembered. */
+const taste = { get() { try { return localStorage.getItem('sound'); } catch { return null; } }, set(on: boolean) { try { localStorage.setItem('sound', on ? 'on' : 'off'); } catch { /* private window */ } } };
+/** Someone who followed a link to a page, or has been here before, goes straight in. The head of index.html decides, before anything is drawn. */
+const direct = 'direct' in document.documentElement.dataset;
 
 let engine: Engine | null = null, cortex: Cortex | undefined, ui: UI;
 let paused = false, begun = false, moved = 0, returning = false;
@@ -46,8 +45,8 @@ ui = new UI({
   pause: on => { paused = on; if (engine) engine.frozen = on; },
   find: only => finder.open(only ? 'Posts' : null),
   // An open post has its own address, and Back closes it.
-  reading(slug) { const to = `#/notes/${slug}/read`; if (route().read) history.replaceState(history.state, '', to); else history.pushState({ over: true }, '', to); },
-  done() { const { read } = route(); if (!read) return; if (history.state?.over) history.back(); else history.replaceState(null, '', `#/notes/${read}`); },
+  reading(slug) { const to = address('notes', slug, true); if (route().read) history.replaceState(history.state, '', to); else history.pushState({ over: true }, '', to); },
+  done() { const { read } = route(); if (!read) return; if (history.state?.over) history.back(); else history.replaceState(null, '', address('notes', read)); },
 });
 /** Set while the browser takes back the step the search added to its history; runs once it has. Only one such step is ever under way, however fast the search opens and closes. */
 let settle: (() => void) | null = null;
@@ -66,7 +65,7 @@ let stranded = false;
 let wanted: { place: Place; stop: string | number; back: boolean } | null = null;
 function want(place: Place, stop: string | number, back = false) {
   if (!begun) { walk(false); return; }
-  if (stranded) { location.hash = `#/${place}`; location.reload(); return; } // its files could not be fetched: a fresh start can
+  if (stranded) { history.replaceState(null, '', address(place)); location.reload(); return; } // its files could not be fetched: a fresh start can
   wanted = { place, stop, back }; ui.hint(`Opening ${MAP[place].title}`, 60); }
 const makers: Record<Place, (low: boolean) => Promise<World>> = {
   async cortex(low) {
@@ -109,17 +108,17 @@ async function boot() {
     arrive(w) {
       if (next) { const n = next; next = null; go(n.place, n.stop, n.back); return; }
       cue(w);
-      if (reading && w.name === 'notes') { const slug = reading; setTimeout(() => { if (!paused) ui.read(slug); }, 900); } reading = w.name === 'threshold' ? reading : '';
+      if (reading && w.name === 'notes') { const slug = reading; setTimeout(() => { if (!paused) ui.read(slug); }, direct ? 350 : 900); } reading = w.name === 'threshold' ? reading : '';
     },
     leave(from, _to, seconds) { next = null; if (from.name === 'threshold') enter(); ui.unhint(); player.do(s => s.depart(seconds)); },
     cross(to) {
       player.arrange(to.name as Place); player.do(s => s.land()); ui.world(to);
-      if (!returning) { history.pushState(null, '', to.name === 'cortex' ? '#/' : `#/${to.name}`); if (next?.back) next = null; } // Back was pressed too early to matter
+      if (!returning) { history.pushState(null, '', address(to.name as Place)); if (next?.back) next = null; } // Back was pressed too early to matter
       returning = false;
     },
     stop(w, i) {
       ui.stop(w, i); if (w.name === 'threshold') return;
-      if (i !== null && engine!.free) { const s = w.stops[i]; history.replaceState(null, '', w.name === 'cortex' ? '#/' : i ? `#/${w.name}/${s.id}` : `#/${w.name}`); if (++moved > 2) ui.unhint(); }
+      if (i !== null && engine!.free) { const s = w.stops[i]; history.replaceState(null, '', address(w.name as Place, w.name !== 'cortex' && i ? s.id : '')); if (++moved > 2) ui.unhint(); }
     },
     frame: decorate,
     want: (name, at) => want(name as Place, at),
@@ -127,9 +126,28 @@ async function boot() {
     audio: () => player.read(G.uTime.value),
   });
 
-  // Everyone starts outside, at one doorway, and only the doorway is needed to begin. The world behind it takes shape while they look.
+  // Phones take the graphics away from pages left in the background. Nothing can be drawn after that, so begin again at the same address.
+  $('#scene').addEventListener('webglcontextlost', ev => {
+    ev.preventDefault(); e.halt();
+    const again = () => { let last = 0; try { last = Number(sessionStorage.getItem('lost')); sessionStorage.setItem('lost', String(Date.now())); } catch { /* private window */ }
+      if (Date.now() - last > 20_000) location.reload(); else window.classic.go('slow'); };
+    if (document.hidden) document.addEventListener('visibilitychange', again, { once: true }); else again();
+  });
   e.camera.aspect = innerWidth / innerHeight;
-  const at = route(), name = at.place, outside = new Threshold(name);
+  const at = route(), name = at.place;
+  // A dropped connection gets a few more tries before giving up.
+  const first = async (ready?: (w: World) => void) => { for (let tries = 0; ; tries++) try { return await prepare(name, true, ready); } catch (err) { if (tries > 4) throw err; await new Promise(r => setTimeout(r, 1200)); } };
+  if (direct) {
+    $('.wait').textContent = `Opening ${MAP[name].title}`;
+    const w = await first(); e.measure(w);
+    begun = true; player.arrange(name); ui.world(w); e.start(name, find(w, at.stop)); body.dataset.state = 'open'; e.sit(name);
+    // Browsers keep a page silent until it is touched, so the music waits for that.
+    if (taste.get() === 'on') { const wake = (ev: Event) => { removeEventListener('pointerup', wake, true); removeEventListener('keydown', wake, true); if (!player.on && !(ev.target as Element).closest?.('#sound')) void player.set(true); }; addEventListener('pointerup', wake, true); addEventListener('keydown', wake, true); }
+    void rest(name); return;
+  }
+
+  // A first visit starts outside, at one doorway, and only the doorway is needed to begin. The world behind it takes shape while they look.
+  const outside = new Threshold(name);
   await e.add(outside); e.measure(outside);
   // However they go in (a button, the doorway, scrolling, a swipe or a key), this happens once.
   enter = () => {
@@ -147,26 +165,16 @@ async function boot() {
   };
   outside.door.face.userData.touch = { enter: () => { outside.door.hoverGoal = 1; }, leave: () => { outside.door.hoverGoal = 0; }, tap: () => walk(true) };
   for (const b of [$('#enter'), $('#quiet')]) { b.onpointerenter = b.onfocus = () => { outside.door.hoverGoal = 1; }; b.onpointerleave = b.onblur = () => { outside.door.hoverGoal = 0; }; }
-  // Phones take the graphics away from pages left in the background. Nothing can be drawn after that, so begin again at the same address.
-  $('#scene').addEventListener('webglcontextlost', ev => {
-    ev.preventDefault(); e.halt();
-    const again = () => { let last = 0; try { last = Number(sessionStorage.getItem('lost')); sessionStorage.setItem('lost', String(Date.now())); } catch { /* private window */ }
-      if (Date.now() - last > 20_000) location.reload(); else window.classic.go('slow'); };
-    if (document.hidden) document.addEventListener('visibilitychange', again, { once: true }); else again();
-  });
   e.start('threshold');
-  $('#enter').onclick = () => walk(true);
-  $('#quiet').onclick = () => walk(false);
+  $('#enter').onclick = () => { taste.set(true); walk(true); };
+  $('#quiet').onclick = () => { taste.set(false); walk(false); };
   // Once the first picture is really there.
   await new Promise<void>(r => { setTimeout(r, 400); requestAnimationFrame(() => requestAnimationFrame(() => r())); });
   body.dataset.state = 'ready';
 
-  // A dropped connection gets a few more tries before giving up.
-  let first!: World;
-  for (let tries = 0; !first; tries++) try { first = await prepare(name, true, w => { if (w === cortex) cortex.wait(); }); }
-  catch (err) { if (tries > 4) throw err; await new Promise(r => setTimeout(r, 1200)); }
-  await e.gauge(first); e.sit(name);
-  outside.door.at = find(first, at.stop);
+  const w = await first(w => { if (w === cortex) cortex.wait(); });
+  await e.gauge(w); e.sit(name);
+  outside.door.at = find(w, at.stop);
   if (early) setTimeout(() => walk(false), 120);
   void rest(name);
 }
@@ -215,7 +223,7 @@ function meter() {
   }
 }
 player.changed = on => { soundButton.setAttribute('aria-pressed', String(on)); soundButton.querySelector('span')!.textContent = on ? 'Sound on' : 'Sound off'; };
-soundButton.onclick = () => void player.set(!player.on);
+soundButton.onclick = () => { taste.set(!player.on); void player.set(!player.on); };
 
 // ---- keyboard and history
 
@@ -234,7 +242,7 @@ addEventListener('keydown', ev => {
     case 'ArrowUp': case 'PageUp': e.index > 0 ? e.go(e.index - 1) : !home && e.travel('cortex'); break;
     case ' ': if (press) return; ahead(); break;
     case 'Escape': if (!home) go('cortex'); break;
-    case 'm': case 'M': void player.set(!player.on); break;
+    case 'm': case 'M': soundButton.click(); break;
     default: return;
   }
   ev.preventDefault();

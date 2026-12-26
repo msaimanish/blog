@@ -193,12 +193,12 @@ export class Engine {
   go(i: number) { this.goal = clamp(i, 0, this.world.end); }
 
   /** Continuous input, in stops. Leaning past either end opens the portal there. */
-  nudge(amount: number, touch = false) {
+  nudge(amount: number, touch = false, from?: number) {
     if (!this.free || this.frozen) return;
     // A swipe is a whole gesture, so one of them is enough to leave.
     const w = this.world, eager = touch ? Math.max(w.eager, 3.2) : w.eager, before = this.goal;
     // One swipe, one stop: counted from where the finger came down, however far the view has moved since.
-    const here = clamp(touch ? this.grip : Math.round(w.progress), 0, w.end);
+    const here = clamp(from ?? (touch ? this.grip : Math.round(w.progress)), 0, w.end);
     this.goal = clamp(this.goal + amount, Math.max(0, here - 1), Math.min(w.end, here + 1));
     this.settle = .1; this.lean = amount;
     const over = before + amount - this.goal;
@@ -214,7 +214,7 @@ export class Engine {
       if (this.back > .8) { this.back = 0; this.travel('cortex'); }
     }
   }
-  private back = 0; private lean = 1;
+  private back = 0; private lean = 1; private push = { world: null as World | null, at: 0, way: 0, size: 0, from: 0, then: 0, was: 0 };
   forward(): Portal | null {
     return this.world.exits[0] ?? null;
   }
@@ -657,7 +657,14 @@ export class Engine {
       if (e.ctrlKey || (e.target as Element).closest?.('[data-scroll]')) return; // pinch to zoom stays the browser's
       e.preventDefault();
       const px = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1);
-      this.nudge(clamp(px, -160, 160) * (Math.abs(px) >= 90 ? .0032 : .0022));
+      // A trackpad keeps sending after the fingers have left it. That tail belongs to the move already made, so it can't run on to the next stop.
+      const size = Math.abs(px), way = Math.sign(px), w = this.world, push = this.push;
+      const meant = push.world !== w || e.timeStamp - push.at > 160 || way !== push.way || size > push.size * 1.3 + 2 || size >= 90 && size === push.size;
+      // Fingers that keep going hold their speed, where a tail fades: once the words have been there a moment, on to the next.
+      if (meant) { push.from = Math.round(w.progress); push.then = e.timeStamp; push.was = size; }
+      else if (e.timeStamp - push.then > 260) { if (size > push.was * .75 && size > 8 && Math.abs(w.progress - push.from) > .94) push.from = Math.round(w.progress); push.then = e.timeStamp; push.was = size; }
+      Object.assign(push, { world: w, at: e.timeStamp, way, size });
+      this.nudge(clamp(px, -160, 160) * (size >= 90 ? .0032 : .0022), false, push.from);
     }, { passive: false });
   }
 

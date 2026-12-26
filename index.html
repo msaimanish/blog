@@ -6,6 +6,7 @@
   <title>Manish</title>
   <meta name="description" content="Sai Manish Reddy M is an AI Intern at Smartshopz LLP and a Computer Science student at GITAM University. Explore his work in computer vision, AI agents, and full-stack engineering." />
   <meta name="theme-color" content="#0a0813" />
+  <meta name="color-scheme" content="only dark" />
   <link rel="canonical" href="https://www.msaimanish.tech/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Manish" />
@@ -25,7 +26,7 @@
       var bot = /bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent), kept = '', seconds = 0;
       try { kept = sessionStorage.getItem('no3d') || ''; } catch (e) {}
       function where() {
-        var h = location.hash.split('/'), p = location.pathname.split('/'), place = h[1] || (p[1] === 'blog' ? 'notes' : p[1]), post = h[1] ? h[2] : p[2];
+        var h = location.hash.split('/'), p = location.pathname.split('/'), place = h[1] || (p[1] === 'blog' ? 'notes' : p[1]), post = h[1] ? h[2] : p[2] || location.hash.slice(1);
         if (place === 'notes') return '/classic/blog/' + (post && post.indexOf('-') > 0 ? post + '/' : '');
         if (place === 'contact') return '/classic/contact/';
         var part = { work: 'projects', about: 'about', toolkit: 'toolkit', milestones: 'milestones' }[place];
@@ -33,6 +34,9 @@
       }
       function go(why) { if (bot) return; try { sessionStorage.setItem('no3d', why); } catch (e) {} location.replace(where()); }
       window.classic = { where: where, go: go };
+      // The opening is for a first visit to Home. A link to a page opens that page, and whoever has chosen before isn't asked again.
+      var been = null; try { been = localStorage.getItem('sound'); } catch (e) {}
+      if (been || location.pathname !== '/' || /^#\/?./.test(location.hash) && location.hash !== '#/') document.documentElement.setAttribute('data-direct', '');
       var gl = null, slow = false, c = document.createElement('canvas');
       try { gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!gl) { slow = true; gl = c.getContext('webgl2'); } } catch (e) {}
       if (!gl || !('noModule' in document.createElement('script'))) return go('none');
