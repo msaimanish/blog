@@ -7,9 +7,13 @@ import { studio } from '../objects/studio';
 import type { Touchable, World } from './world';
 
 type Flight = {
-  phase: 'open' | 'out' | 'in' | 'fade'; t: number; span: number; portal: Portal; to: World; at: number;
-  path?: CubicBezierCurve3; from: Quaternion; into: Quaternion; swapped?: boolean;
+  /** open: a portal appears. out: towards it. in: arriving on the far side. pull: backing out of a world. rise: backing away from its portal at Home. */
+  phase: 'open' | 'out' | 'in' | 'pull' | 'rise' | 'fade';
+  t: number; span: number; portal: Portal; to: World; at: number; from: Quaternion; into: Quaternion; path?: CubicBezierCurve3; swapped?: boolean;
+  /** Where the approach starts, how long its last straight is, and the world just left. */
+  start?: Vector3; tail?: number; past?: World;
 };
+
 export type Events = {
   arrive(world: World): void;
   leave(from: World, to: World, seconds: number): void;
@@ -43,6 +47,8 @@ export class Engine {
   /** The last pointer was a finger: it moves things, but the view doesn't lean after it. */
   private finger = false;
   private fingers = new Set<number>();
+  /** The stop a swipe began at. */
+  private grip = 0;
   private point = new Vector3(); private reach = new Vector2();
   private hovered: Touchable | null = null;
   private ray = new Raycaster();
@@ -188,11 +194,13 @@ export class Engine {
 
   /** Continuous input, in stops. Leaning past either end opens the portal there. */
   nudge(amount: number, touch = false) {
-    if (this.flight || this.frozen) return;
+    if (!this.free || this.frozen) return;
     // A swipe is a whole gesture, so one of them is enough to leave.
-    const w = this.world, eager = touch ? Math.max(w.eager, 3.2) : w.eager, before = this.goal, here = Math.round(w.progress);
+    const w = this.world, eager = touch ? Math.max(w.eager, 3.2) : w.eager, before = this.goal;
+    // One swipe, one stop: counted from where the finger came down, however far the view has moved since.
+    const here = clamp(touch ? this.grip : Math.round(w.progress), 0, w.end);
     this.goal = clamp(this.goal + amount, Math.max(0, here - 1), Math.min(w.end, here + 1));
-    this.settle = .16; this.lean = amount;
+    this.settle = .1; this.lean = amount;
     const over = before + amount - this.goal;
     const last = here === w.end && amount > 0, first = here === 0 && amount < 0;
     const ahead = last ? this.forward() : null;
@@ -213,16 +221,27 @@ export class Engine {
 
   // ---- moving between worlds
 
+  /** Nothing in the way of the next move: a landing can be cut short once the place is in view. */
+  get free() { const f = this.flight; return !f || (f.phase === 'in' || f.phase === 'rise') && f.t > .3; }
+
   travel(name: string, at = 0, portal?: Portal) {
     const to = this.worlds.get(name);
-    if (this.flight) return;
+    if (!this.free) return;
     if (!to) { this.on.want(name, at); return; }
     if (to === this.world) { this.go(at); return; }
-    this.clearHover(); this.down = null;
-    const near = portal ?? this.world.exits.find(p => p.to === name && this.onScreen(p));
+    this.clearHover(); this.down = null; this.flight = null;
+    const near = portal ?? this.world.exits.find(p => p.to === name && this.onScreen(p)), from = this.camera.quaternion.clone(), into = new Quaternion();
     if (reduced.matches) {
-      this.flight = { phase: 'fade', t: 0, span: .5, portal: near ?? this.summon, to, at, from: new Quaternion(), into: new Quaternion() };
+      this.flight = { phase: 'fade', t: 0, span: .5, portal: near ?? this.summon, to, at, from, into };
       this.on.leave(this.world, to, .25);
+      return;
+    }
+    // Home again from the start of a world: back out through the portal that led here.
+    const door = near ? null : to.exits.find(p => p.to === this.world.name);
+    if (door && to.face && this.world.progress < 1.05) {
+      const e = this.world.entry, ahead = new Vector3(0, 0, 1).applyQuaternion(e.quaternion), end = e.position.clone().addScaledVector(ahead, this.world.entryRadius * RIM), a = this.camera.position.clone(), d = a.distanceTo(end);
+      this.flight = { phase: 'pull', t: 0, span: clamp(.36 + d * .012, .42, .6), portal: door, to, at, from, into, path: new CubicBezierCurve3(a, a.clone().addScaledVector(ahead, d * .15), end.clone().addScaledVector(ahead, -d * .45), end) };
+      this.on.leave(this.world, to, .5);
       return;
     }
     let gate = near;
@@ -239,9 +258,9 @@ export class Engine {
       this.world.scene.add(gate);
     }
     to.progress = 0;
-    this.flight = { phase: near ? 'out' : 'open', t: 0, span: near ? 1.5 : .5, portal: gate, to, at, from: this.camera.quaternion.clone(), into: new Quaternion() };
+    this.flight = { phase: near ? 'out' : 'open', t: 0, span: .34, portal: gate, to, at, from, into };
     if (near) this.launch(this.flight);
-    this.on.leave(this.world, to, near ? 1.5 : 1.7);
+    this.on.leave(this.world, to, near ? .9 : 1.1);
   }
 
   private onScreen(p: Portal) {
@@ -252,31 +271,48 @@ export class Engine {
   }
 
   private launch(f: Flight) {
-    f.phase = 'out'; f.t = 0;
-    f.from.copy(this.camera.quaternion);
+    f.phase = 'out'; f.t = 0; f.from.copy(this.camera.quaternion); f.start = this.camera.position.clone();
+    const d = f.portal.getWorldPosition(new Vector3()).distanceTo(f.start);
+    f.span = (f.portal === this.summon ? .7 : clamp(.55 + d * .02, .7, .9)) * f.portal.pace;
+  }
+
+  /** Part of the way (0 to 1) from a standpoint to a portal's surface. The portal grows where it shows, and only comes to the middle as it fills the view; if it moves, the way moves with it. */
+  private approach(f: Flight, x: number, start: Vector3, facing: Quaternion) {
     f.portal.updateWorldMatrix(true, false);
-    const c = new Vector3(), s = new Vector3();
-    f.portal.matrixWorld.decompose(c, f.into, s);
-    const n = new Vector3(0, 0, 1).applyQuaternion(f.into), R = f.portal.radius * s.x;
-    const a = this.camera.position.clone(), d = a.distanceTo(c);
-    f.span = f.portal === this.summon ? 1.1 : clamp(.85 + d * .055, 1.1, 1.7) * f.portal.pace;
-    f.path = new CubicBezierCurve3(a, a.clone().addScaledVector(new Vector3(0, 0, -1).applyQuaternion(f.from), d * .22), c.clone().addScaledVector(n, Math.min(d * .6, R * 3)), c.clone().addScaledVector(n, R * RIM));
+    const c = new Vector3(), s = new Vector3(); f.portal.matrixWorld.decompose(c, f.into, s);
+    const n = new Vector3(0, 0, 1).applyQuaternion(f.into), R = f.portal.radius * s.x, d = start.distanceTo(c), end = c.clone().addScaledVector(n, R * RIM);
+    f.tail = Math.min(d * .5, R * 3);
+    new CubicBezierCurve3(start, start.clone().lerp(end, .3), end.clone().addScaledVector(n, f.tail), end).getPoint(x, this.camera.position);
+    const q = this.camera.quaternion.slerpQuaternions(facing, f.into, smooth(x)), back = new Quaternion();
+    const was = c.clone().sub(start).applyQuaternion(back.copy(facing).invert()), is = c.clone().sub(this.camera.position).applyQuaternion(back.copy(q).invert()).normalize();
+    const keep = (1 - smooth(x, .1, .92)) / Math.max(.1, -was.z);
+    q.multiply(back.setFromUnitVectors(new Vector3(was.x * keep, was.y * keep, -1).normalize(), is));
   }
 
   private cross(f: Flight) {
     // Continue from exactly the same view on the other side.
     const next = this.camera.clone();
     const ratio = throughPortal(f.portal, f.to, this.camera, next);
-    const speed = f.path ? f.path.v2.distanceTo(f.path.v3) * 7.2 / f.span * ratio : 0;
+    const speed = (f.tail ?? 0) * 6.6 / f.span * ratio;
     this.camera.position.copy(next.position);
     this.camera.quaternion.copy(next.quaternion);
-    this.swap(f.to);
-    f.phase = 'in'; f.t = 0; f.span = 1.8;
+    this.swap(f.to); this.goal = f.at;
+    f.phase = 'in'; f.t = 0; f.span = 1.15;
     f.from.copy(this.camera.quaternion);
     const end = new Vector3(); this.world.pose(0, end, f.into);
     const a = this.camera.position.clone(), d = a.distanceTo(end);
     const ahead = new Vector3(0, 0, -1).applyQuaternion(f.from), arrive = new Vector3(0, 0, 1).applyQuaternion(f.into);
     f.path = new CubicBezierCurve3(a, a.clone().addScaledVector(ahead, clamp(speed * f.span / 9, .3, d * .6)), end.clone().addScaledVector(arrive, d * .25), end);
+  }
+
+  /** The same, backwards: out of this world, just in front of its portal at Home. */
+  private emerge(f: Flight) {
+    // Home has been asleep: let it catch up first, or its portal would move under the camera in the very first frame.
+    f.past = this.world; f.to.run(this.time, this.camera, true); f.to.face!(this.world.name);
+    this.swap(f.to); this.goal = f.at;
+    f.phase = 'rise'; f.t = 0; f.span = 1.05;
+    this.world.pose(0, this.camera.position, this.camera.quaternion);
+    this.approach(f, 1, this.camera.position.clone(), this.camera.quaternion.clone());
   }
 
   private swap(to: World) {
@@ -355,16 +391,16 @@ export class Engine {
     this.feel(dt);
 
     this.world.run(this.time, this.camera, true);
-    if (!f || f.phase === 'in' || f.phase === 'fade') this.world.rig!.place(this.camera, dt, this.world.progress);
+    if (!f || f.phase !== 'open' && f.phase !== 'out') this.world.rig!.place(this.camera, dt, this.world.progress);
     this.portals();
 
     // Take on the next world's exposure while approaching it, so a bright one never flares.
     const g = this.world.grade, k = this.grade, near = f?.phase === 'out' ? smooth(f.t, .1, .7) : 0;
-    for (const key of ['bloom', 'threshold', 'vignette'] as const) k[key] = damp(k[key], near ? mix(g[key], f!.to.grade[key], near) : g[key], near ? 14 : 3, dt);
+    for (const key of ['bloom', 'threshold', 'vignette'] as const) k[key] = damp(k[key], near ? mix(g[key], f!.to.grade[key], near) : g[key], near ? 14 : 5, dt);
     const u = this.post.u;
     u.uGlow.value = k.bloom; // steady: only the brain keeps the beat, never the name beside it
     this.post.glow.threshold.value = k.threshold; u.uVignette.value = k.vignette;
-    this.flash = f?.phase === 'out' ? smooth(f.t, .84, 1) * .16 : damp(this.flash, 0, 2.6, dt); u.uFlash.value = this.flash;
+    this.flash = f?.phase === 'out' ? smooth(f.t, .84, 1) * .12 : damp(this.flash, 0, 2.6, dt); u.uFlash.value = this.flash;
     if (f?.phase === 'out') u.uTint.value.set(f.to.accent);
     this.renderer.info.reset();
     this.world.before?.(this.renderer, this.camera);
@@ -372,17 +408,27 @@ export class Engine {
     this.on.frame(dt);
   }
 
-  private ride(dt: number) {
+  /** Follow the scroll through the world's stops. */
+  private drift(dt: number) {
     const w = this.world;
     this.settle -= dt;
     if (this.down?.moved) this.settle = Math.max(this.settle, .05);
     // Finish the move in the direction it was pushed: a flick or one wheel notch is enough.
-    if (this.settle < 0) { const base = Math.floor(this.goal), part = this.goal - base; this.goal = damp(this.goal, base + (part > (this.lean > 0 ? .28 : .72) ? 1 : 0), 9, dt); }
+    if (this.settle < 0) { const base = Math.floor(this.goal), part = this.goal - base; this.goal = damp(this.goal, base + (part > (this.lean > 0 ? .28 : .72) ? 1 : 0), 13, dt); }
     this.back = damp(this.back, 0, 1.6, dt);
     for (const p of w.exits) p.push = damp(p.push, 0, this.settle < 0 ? 3 : .6, dt);
-    w.progress = reduced.matches ? Math.round(this.goal) : clamp(spring(w.progress, this.speed, this.goal, 5.4, dt), 0, w.end);
+    w.progress = reduced.matches ? Math.round(this.goal) : clamp(spring(w.progress, this.speed, this.goal, 7.4, dt), 0, w.end);
+  }
+  /** Tell the page which stop is being read. */
+  private mark() {
+    const w = this.world, near = Math.round(w.progress), at = Math.abs(w.progress - near) < .3 ? near : null;
+    if (at !== this.seen) { this.seen = at; this.on.stop(w, at); }
+  }
+
+  private ride(dt: number) {
+    const w = this.world; this.drift(dt);
     w.pose(w.progress, this.camera.position, this.camera.quaternion);
-    this.loose = damp(this.loose, 1, .9, dt);
+    this.loose = damp(this.loose, 1, 1.4, dt);
     this.aim.x = spring(this.aim.x, this.aimX, this.finger ? 0 : this.pointer.x, 3.2, dt);
     this.aim.y = spring(this.aim.y, this.aimY, this.finger ? 0 : this.pointer.y, 3.2, dt);
     const calm = reduced.matches ? 0 : this.loose * this.loose, breathe = Math.sin(this.time * .32) * .05;
@@ -395,8 +441,7 @@ export class Engine {
     this.post.u.uWarp.value = damp(this.post.u.uWarp.value, 0, 5, dt);
     this.post.u.uFade.value = damp(this.post.u.uFade.value, 0, 6, dt);
 
-    const near = Math.round(w.progress), at = Math.abs(w.progress - near) < .24 ? near : null;
-    if (at !== this.seen) { this.seen = at; this.on.stop(w, at); }
+    this.mark();
     if (this.inside && !this.down?.moved) this.pick();
   }
 
@@ -413,8 +458,8 @@ export class Engine {
 
   private fly(f: Flight, dt: number) {
     f.t = Math.min(1, f.t + dt / f.span);
-    const warp = this.post.u.uWarp;
-    if (this.seen !== null) { this.seen = null; this.on.stop(this.world, null); }
+    const warp = this.post.u.uWarp, arriving = f.phase === 'in' || f.phase === 'rise';
+    if (arriving && f.t > .32) this.mark(); else if (this.seen !== null) { this.seen = null; this.on.stop(this.world, null); }
     if (f.phase === 'fade') {
       const fade = this.post.u.uFade;
       fade.value = f.t < .5 ? smooth(f.t * 2) : smooth(2 - f.t * 2);
@@ -430,27 +475,38 @@ export class Engine {
       if (f.t >= 1) this.launch(f);
       return;
     }
+    const speeding = (t: number) => t * t * mix(t, 1, .4), off = (t: number) => t * (.2 + .4 * t + .4 * t * t); // leaving answers at once; landing is gentle
     if (f.phase === 'out') {
       f.portal.hoverGoal = 1;
       if (f.portal === this.summon) f.portal.tick(dt);
-      const e = f.t * f.t * mix(f.t, 1, .25);
-      f.path!.getPoint(e, this.camera.position);
-      this.camera.quaternion.slerpQuaternions(f.from, f.into, smooth(f.t * 1.15));
-      warp.value = damp(warp.value, smooth(f.t, .35, 1) * 1.25, 9, dt);
+      this.approach(f, off(f.t), f.start!, f.from);
+      warp.value = damp(warp.value, smooth(f.t, .35, 1) * 1.1, 9, dt);
       if (f.t >= 1) this.cross(f);
       return;
     }
-    const e = 1 - (1 - f.t) ** 3;
-    f.path!.getPoint(e, this.camera.position);
-    this.camera.quaternion.slerpQuaternions(f.from, f.into, smooth(f.t));
-    warp.value = damp(warp.value, 0, 2.6, dt);
+    if (f.phase === 'pull') {
+      f.path!.getPoint(speeding(f.t), this.camera.position);
+      this.camera.quaternion.slerpQuaternions(f.from, this.world.entry.quaternion, smooth(f.t));
+      warp.value = damp(warp.value, smooth(f.t, .4, 1) * .8, 9, dt);
+      if (f.t >= 1) this.emerge(f);
+      return;
+    }
+    // Arriving. The place already answers: scrolling on bends the landing towards the next stop.
+    this.drift(dt);
+    const w = this.world, pos = new Vector3(), quat = new Quaternion(); w.pose(w.progress, pos, quat);
+    if (f.phase === 'rise') this.approach(f, speeding(1 - f.t), pos, quat);
+    else {
+      const e = 1 - (1 - f.t) ** 3;
+      f.path!.getPoint(e, this.camera.position).addScaledVector(pos.sub(f.path!.v3), e);
+      this.camera.quaternion.slerpQuaternions(f.from, quat, smooth(f.t));
+    }
+    warp.value = damp(warp.value, 0, 4.5, dt);
     if (f.t >= 1) this.land(f);
   }
 
   private land(f: Flight) {
     this.flight = null;
-    this.loose = 0; this.speed.v = 0;
-    this.goal = f.at;
+    this.loose = 0; if (f.phase === 'fade') { this.speed.v = 0; this.goal = f.at; }
     this.on.arrive(this.world);
   }
 
@@ -459,7 +515,13 @@ export class Engine {
   /** Refresh the windows, so what moves inside them moves as smoothly as everything else. */
   private portals() {
     const f = this.flight, list = this.world.exits;
-    if (f && f.phase !== 'in' && f.phase !== 'fade') {
+    if (f?.phase === 'rise') {
+      // The world just left shrinks into its portal.
+      const w = f.past!; w.run(this.time, this.beyond(f.portal, w), false); w.rig!.place(this.far, 0, 0); w.rig!.reset();
+      f.portal.capture(this.renderer, w, this.camera, f.t < .3);
+      if (f.t < .22) return;
+    }
+    if (f && (f.phase === 'open' || f.phase === 'out')) {
       f.to.run(this.time, this.beyond(f.portal, f.to), false);
       f.to.rig!.place(this.far, 0, 0); f.to.rig!.reset();
       f.portal.capture(this.renderer, f.to, this.camera, true);
@@ -562,6 +624,7 @@ export class Engine {
     addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
     el.addEventListener('pointerdown', e => {
       if (extra(e)) return;
+      this.grip = Math.round(this.goal);
       track(e);
       this.pick();
       this.down = { x: e.clientX, y: e.clientY, moved: false, target: this.hovered, at: this.point.clone(), v: 0, when: e.timeStamp, id: e.pointerId, from: this.pointer.y };
@@ -569,6 +632,7 @@ export class Engine {
     // A swipe may begin on a button or a name: it is still a swipe.
     addEventListener('pointerdown', e => {
       if (e.pointerType !== 'touch' || e.target === el || (e.target as Element).closest?.('[data-scroll]') || extra(e)) return;
+      this.grip = Math.round(this.goal);
       this.down = { x: e.clientX, y: e.clientY, moved: false, target: null, at: this.point.clone(), ui: true, v: 0, when: e.timeStamp, id: e.pointerId, from: 1 - e.clientY / innerHeight * 2 };
     });
     addEventListener('pointerup', e => {

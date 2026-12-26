@@ -12,8 +12,8 @@
     "windows": "node tools/windows.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
-    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/onest": "^6.0.0",
+    "@fontsource-variable/unbounded": "^6.0.0",
     "@fontsource/dm-mono": "^5.3.1",
     "marked": "^18.4.4",
     "three": "^0.188.0"

@@ -57,7 +57,7 @@ export class Name extends Group {
   born = -1;
   tick(time: number, dt: number) {
     if (this.born < 0) this.born = time;
-    const age = time - this.born;
+    const age = (time - this.born) * 1.45;
     this.letters.forEach((l, i) => {
       const drop = age - .35 - i * .085;
       l.v += (-l.y * 90 - l.v * 8) * dt; l.y += l.v * dt; l.h = damp(l.h, l.goal, 9, dt);
@@ -151,7 +151,7 @@ export function relief(url: string, size: number, side: number) {
 /** Text that always faces the reader. */
 export function label(text: string, size: number, color = '#dcd8ea', weight = 600) {
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d')!, px = 64;
-  const face = `${weight} ${px}px "DM Sans Variable", "DM Sans", sans-serif`;
+  const face = `${weight} ${px}px "Onest Variable", sans-serif`;
   const s = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false })), m = s.material;
   const draw = () => {
     ctx.font = face; const w = Math.ceil(ctx.measureText(text).width) + 24;

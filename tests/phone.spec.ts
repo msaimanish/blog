@@ -116,3 +116,17 @@ test('a slow swipe up leaves Home as surely as a quick one', async ({ page }) =>
   await touch('touchStart', [{ x: 206, y: 400 }]); for (let i = 1; i <= 10; i++) { await touch('touchMove', [{ x: 206, y: 400 - i * 19 }]); await page.waitForTimeout(130); } await touch('touchEnd', []);
   await reaches(page, 'work');
 });
+test('one swipe moves one stop, however long it is', async ({ page }) => {
+  await open(page, '#/work'); await reaches(page, 'work'); await page.waitForTimeout(1200);
+  await engine(page, e => { e.go(1); }); await expect.poll(() => engine(page, e => Math.abs(e.world.progress - 1) < .02)).toBe(true);
+  const c = await page.context().newCDPSession(page), touch = (type: string, touchPoints: object[]) => c.send('Input.dispatchTouchEvent', { type, touchPoints } as never);
+  for (const [from, by, to] of [[760, -23, 2], [120, 23, 1]]) {
+    await touch('touchStart', [{ x: 206, y: from }]); for (let i = 1; i <= 28; i++) { await touch('touchMove', [{ x: 206, y: from + i * by }]); await page.waitForTimeout(30); } await touch('touchEnd', []);
+    await page.waitForTimeout(1300); expect(await engine(page, e => Math.round(e.world.progress * 100) / 100)).toBeCloseTo(to, 1);
+  }
+});
+for (const [width, height] of [[667, 375], [844, 390], [320, 568]]) test(`everything fits at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await open(page); expect(await misfits(page)).toEqual([]);
+  const r = await page.evaluate(() => { const box = (s: string) => { const b = document.querySelector(s)!.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }; return { hero: box('.hero .links'), where: box('.where'), sound: box('#sound'), find: box('.find') }; });
+  expect(r.hero.r).toBeLessThanOrEqual(width); expect(r.hero.b).toBeLessThanOrEqual(height); expect(r.where.r).toBeLessThanOrEqual(r.find.l);
+});

@@ -112,9 +112,9 @@ test('a post has its own address, and Back closes it', async ({ page }) => {
   await page.goBack(); await expect(page.locator('#reader')).toBeHidden(); expect((await state(page)).world).toBe('notes');
 });
 test('every portal is named in solid letters, with nothing painted behind them', async ({ page }) => {
-  await open(page); await page.waitForTimeout(4200);
-  const names = await page.evaluate(() => (window as any).playground.engine.world.exits.map((p: any) => ({ to: p.to, shown: p.word.shown, visible: p.word.visible })));
-  expect(names).toHaveLength(6); for (const n of names) { expect(n.shown, n.to).toBeGreaterThan(.9); expect(n.visible).toBe(true); }
+  await open(page);
+  // A name turns over to the other side of its rim as the portal passes the brain, so wait for a moment when none is turning.
+  await expect.poll(() => page.evaluate(() => (window as any).playground.engine.world.exits.filter((p: any) => p.word.shown > .9 && p.word.visible).length), { timeout: 6000, intervals: [100] }).toBe(6);
   for (const b of await page.locator('#labels button').all()) { await expect(b).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)'); expect((await b.textContent())!.length).toBeGreaterThan(3); }
   await page.locator('#labels button').first().focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');
   expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe('none');

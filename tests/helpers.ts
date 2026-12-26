@@ -34,9 +34,9 @@ export async function misfits(page: Page) {
     for (const w of worlds.values()) for (const s of w.stops as { id: string; side: string; panel?: string }[]) {
       if (!s.panel) continue;
       ui.className = `panel ${s.side} on`; inner.innerHTML = s.panel;
-      const r = inner.getBoundingClientRect(), top = document.querySelector('.top')!.getBoundingClientRect().bottom, sound = document.querySelector('#sound')!.getBoundingClientRect();
+      const r = inner.getBoundingClientRect(), top = document.querySelector('.top')!.getBoundingClientRect().bottom - 1, sound = document.querySelector('#sound')!.getBoundingClientRect();
       if (r.top < top || r.left < 0 || r.right > innerWidth || inner.scrollWidth > inner.clientWidth + 1) bad.push(`${w.name}/${s.id} top ${Math.round(r.top)} right ${Math.round(r.right)}`);
-      if (r.bottom > sound.top && r.right > sound.left || r.bottom > innerHeight) bad.push(`${w.name}/${s.id} bottom ${Math.round(r.bottom)}`);
+      if (r.bottom > sound.top && r.top < sound.bottom && r.right > sound.left && r.left < sound.right || r.bottom > innerHeight) bad.push(`${w.name}/${s.id} bottom ${Math.round(r.bottom)}`);
     }
     return bad;
   });

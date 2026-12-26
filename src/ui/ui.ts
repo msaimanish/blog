@@ -92,7 +92,7 @@ export class UI {
     if (!s?.panel) return;
     this.wait = window.setTimeout(() => {
       this.panel.className = `panel ${s.side} on`; this.panel.inert = false; this.panel.querySelector('.inner')!.innerHTML = s.panel!; tickClock();
-    }, 130);
+    }, 40);
   }
   /** Which world this is, and how far through it. */
   private where(w: World, i: number) {

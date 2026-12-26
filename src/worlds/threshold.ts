@@ -1,6 +1,6 @@
 import { Color, Mesh, PlaneGeometry, ShaderMaterial, Vector3, type PerspectiveCamera } from 'three';
 import { Portal } from '../engine/portal';
-import { G, NOISE, REACH, reduced, smooth } from '../engine/shared';
+import { G, NOISE, REACH } from '../engine/shared';
 import { World } from '../engine/world';
 import { beads, sky } from '../objects/scenery';
 import { MAP, type Place } from './map';
@@ -14,14 +14,14 @@ export class Threshold extends World {
   grade = { bloom: .45, threshold: .85, vignette: .3 };
   lighting = { key: '#ffffff', power: 0 };
   door: Portal;
-  private born = -1; private floor: Mesh<PlaneGeometry, ShaderMaterial>;
+  private floor: Mesh<PlaneGeometry, ShaderMaterial>;
   constructor(to: Place) {
     super();
     this.scene.add(sky({ top: '#050409', mid: '#0a0813', low: '#050409', a: '#26135e', b: '#0a3a3a', strength: .1 }), beads(34, [24, 11, 12], [0, 3, -5]));
     this.door = new Portal(to, R, MAP[to].a, MAP[to].b);
     // The words in front of the door already say where it leads.
     this.door.word?.removeFromParent(); this.door.word = null;
-    this.door.detail = 1024; this.door.pace = .9; if (to === 'cortex') this.door.glimpse = 'door'; this.door.open = 0; this.door.position.y = R * 1.1;
+    this.door.detail = 1024; this.door.pace = .9; if (to === 'cortex') this.door.glimpse = 'door'; this.door.position.y = R * 1.1;
     this.exits = [this.door]; this.scene.add(this.door);
     const face = this.door.face.material.uniforms;
     // Still water. Each point follows its reflected line of sight back to the doorway and shows what stands there.
@@ -58,8 +58,6 @@ export class Threshold extends World {
   onLayout = (cam: PerspectiveCamera, tall: boolean) => { this.stops[0].lift = tall ? -.12 : -.16; void cam; };
   /** The door opens at once; what lies behind it comes into view when it is ready. */
   protected update(time: number) {
-    if (this.born < 0) this.born = time;
-    const x = reduced.matches ? 1 : smooth(time - this.born, 0, .8);
-    this.door.open = Math.max(.001, x);
+    void time; this.door.open = 1; // the page itself brings the picture in (see `dawn` in style.css)
   }
 }

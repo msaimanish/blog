@@ -1,5 +1,5 @@
-import '@fontsource-variable/dm-sans';
-import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/onest';
+import '@fontsource-variable/unbounded';
 import '@fontsource/dm-mono/400.css';
 import './style.css';
 import { Vector3 } from 'three';
@@ -25,13 +25,13 @@ const route = () => { const [, place, stop, mode] = location.hash.split('/'); re
 
 let engine: Engine | null = null, cortex: Cortex | undefined, ui: UI;
 let paused = false, begun = false, moved = 0, returning = false;
-/** Asked for in mid-flight: goes there on landing. */
+/** Asked for in mid-flight: goes there as soon as it can. */
 let next: { place: Place; stop: string | number; back: boolean } | null = null;
 
 function find(w: World, id: string) { const i = w.stops.findIndex(s => s.id === id); return Math.max(0, i); }
 function go(place: Place, stop: string | number = 0, back = false) {
   const e = engine; if (!e) return;
-  if (e.flight) { next = { place, stop, back }; return; }
+  if (!e.free) { next = { place, stop, back }; return; }
   const w = e.worlds.get(place); if (!w) { want(place, stop, back); return; }
   if (wanted) { wanted = null; ui.unhint(); }
   const i = typeof stop === 'number' ? stop : find(w, stop);
@@ -74,7 +74,7 @@ const makers: Record<Place, (low: boolean) => Promise<World>> = {
     cortex = new Cortex(low); await cortex.load();
     cortex.onShock = () => player.do(s => s.shock());
     // Break the ice, then follow the project to its place in Work.
-    cortex.onOpen = slug => { player.do(s => s.shock()); setTimeout(() => { const e = engine; if (e && e.world === cortex && !e.flight && !paused) go('work', slug); }, 1150); };
+    cortex.onOpen = slug => { player.do(s => s.shock()); setTimeout(() => { const e = engine; if (e && e.world === cortex && !e.flight && !paused) go('work', slug); }, 800); };
     cortex.onNear = name => { if (name) { ui.hint(`${touch ? 'Tap' : 'Click'} to open ${name}`, 60); player.do(s => s.touch(name.length)); } else ui.unhint(); };
     cortex.onLetter = i => player.do(s => s.touch(i + 2));
     cortex.onLead = p => engine!.travel(p.to, 0, p);
@@ -105,15 +105,14 @@ async function rest(first: Place) {
 }
 
 async function boot() {
-  const load = (x: number) => $('#gate').style.setProperty('--load', String(x));
-  load(.2); await new Promise(r => setTimeout(r));
+  await new Promise(r => setTimeout(r));
   const e = engine = new Engine($<HTMLCanvasElement>('#scene') as unknown as HTMLCanvasElement, {
     arrive(w) {
       if (next) { const n = next; next = null; go(n.place, n.stop, n.back); return; }
       cue(w);
       if (reading && w.name === 'notes') { const slug = reading; setTimeout(() => { if (!paused) ui.read(slug); }, 900); } reading = w.name === 'threshold' ? reading : '';
     },
-    leave(from, _to, seconds) { if (from.name === 'threshold') enter(); ui.unhint(); player.do(s => s.depart(seconds)); },
+    leave(from, _to, seconds) { next = null; if (from.name === 'threshold') enter(); ui.unhint(); player.do(s => s.depart(seconds)); },
     cross(to) {
       player.arrange(to.name as Place); player.do(s => s.land()); ui.world(to);
       if (!returning) { history.pushState(null, '', to.name === 'cortex' ? '#/' : `#/${to.name}`); if (next?.back) next = null; } // Back was pressed too early to matter
@@ -121,7 +120,7 @@ async function boot() {
     },
     stop(w, i) {
       ui.stop(w, i); if (w.name === 'threshold') return;
-      if (i !== null && !engine!.flight) { const s = w.stops[i]; history.replaceState(null, '', w.name === 'cortex' ? '#/' : i ? `#/${w.name}/${s.id}` : `#/${w.name}`); if (++moved > 2) ui.unhint(); }
+      if (i !== null && engine!.free) { const s = w.stops[i]; history.replaceState(null, '', w.name === 'cortex' ? '#/' : i ? `#/${w.name}/${s.id}` : `#/${w.name}`); if (++moved > 2) ui.unhint(); }
     },
     frame: decorate,
     want: (name, at) => want(name as Place, at),
@@ -132,7 +131,7 @@ async function boot() {
   // Everyone starts outside, at one doorway, and only the doorway is needed to begin. The world behind it takes shape while they look.
   e.camera.aspect = innerWidth / innerHeight;
   const at = route(), name = at.place, outside = new Threshold(name);
-  await e.add(outside); e.measure(outside); load(.35);
+  await e.add(outside); e.measure(outside);
   // However they go in (a button, the doorway, scrolling, a swipe or a key), this happens once.
   enter = () => {
     if (begun) return; begun = true;
@@ -159,14 +158,15 @@ async function boot() {
   e.start('threshold');
   $('#enter').onclick = () => walk(true);
   $('#quiet').onclick = () => walk(false);
+  // Once the first picture is really there.
+  await new Promise<void>(r => { setTimeout(r, 400); requestAnimationFrame(() => requestAnimationFrame(() => r())); });
   body.dataset.state = 'ready';
 
   // A dropped connection gets a few more tries before giving up.
   let first!: World;
   for (let tries = 0; !first; tries++) try { first = await prepare(name, true, w => { if (w === cortex) cortex.wait(); }); }
   catch (err) { if (tries > 4) throw err; await new Promise(r => setTimeout(r, 1200)); }
-  load(.85);
-  await e.gauge(first); load(1); e.sit(name);
+  await e.gauge(first); e.sit(name);
   outside.door.at = find(first, at.stop);
   if (early) setTimeout(() => walk(false), 120);
   void rest(name);
@@ -183,9 +183,11 @@ function cue(w: World) {
 const v = new Vector3(), c = new Vector3();
 function decorate() {
   const e = engine!, w = e.world, cam = e.camera, W = innerWidth, H = innerHeight;
+  // Asked for in mid-flight: off again as soon as this place is in view.
+  if (next && e.flight && e.free) { const n = next; next = null; go(n.place, n.stop, n.back); }
   for (const p of w.exits) {
     p.getWorldPosition(c); v.copy(c).applyMatrix4(cam.matrixWorldInverse);
-    const depth = -v.z; if (depth < .5 || e.flight) { ui.label(p, 0, 0, 0, 0); if (p.word) p.word.on = false; continue; }
+    const depth = -v.z; if (depth < .5 || !e.free) { ui.label(p, 0, 0, 0, 0); if (p.word) p.word.on = false; continue; }
     const scale = p.getWorldScale(new Vector3()).x, size = p.radius * scale * p.open * cam.projectionMatrix.elements[5] / depth * H / 2;
     v.applyMatrix4(cam.projectionMatrix);
     const high = w.name === 'cortex' ? smooth(p.position.y, .9, 1.15) : 0; // names sit above the far portals, clear of the brain
@@ -224,7 +226,7 @@ addEventListener('keydown', ev => {
   if (paused || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   const t = ev.target as HTMLElement, press = t.closest?.('button, a, input');
   if (!begun) { if (!press && ['ArrowDown', 'ArrowRight', 'PageDown', 'Enter', ' '].includes(ev.key)) { ev.preventDefault(); walk(true); } return; }
-  const ahead = () => { if (e.flight) return; if (e.world.lead) { e.world.lead(); return; } const p = e.forward(); if (e.index >= e.world.end) { if (p) e.travel(p.to, 0, p); } else e.go(e.index + 1); };
+  const ahead = () => { if (!e.free) return; if (e.world.lead) { e.world.lead(); return; } const p = e.forward(); if (e.index >= e.world.end) { if (p) e.travel(p.to, 0, p); } else e.go(e.index + 1); };
   const home = e.world === cortex;
   switch (ev.key) {
     case 'ArrowRight': home ? cortex!.turn(1) : ahead(); break;

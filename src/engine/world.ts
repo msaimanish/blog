@@ -150,6 +150,8 @@ export abstract class World {
   settled = false;
   /** Scrolling on from here: turn to the way out first, instead of leaving at once. */
   lead?(): void;
+  /** Being left for from there: have its portal ready in front. */
+  face?(name: string): void;
   enter() {}
   exit() {}
 }

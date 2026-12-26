@@ -149,7 +149,7 @@ export class Portal extends Group {
   }
 
   /** Which picture stands in until the view is ready. */
-  glimpse: string; private fresh = 0; private taken = false;
+  glimpse: string; private fresh = 0; private taken = false; private grew = false;
 
   tick(dt: number) {
     this.hover += (this.hoverGoal - this.hover) * (1 - Math.exp(-7 * dt));
@@ -197,10 +197,10 @@ export class Portal extends Group {
 
     const w = Math.ceil(G.uViewport.value.x * (x1 - x0) / 2), h = Math.ceil(G.uViewport.value.y * (y1 - y0) / 2);
     // Match the pixels it covers, in coarse steps that only ever grow, so sizes settle at once.
-    const size = Math.max(this.target?.height ?? 0, Math.min(this.detail, Math.max(128, Math.ceil(Math.max(w, h) * 1.05 / 64) * 64)));
+    const size = Math.max(this.grew && !full ? 0 : this.target?.height ?? 0, Math.min(this.detail, Math.max(128, Math.ceil(Math.max(w, h) * 1.05 / 64) * 64)));
     if (!this.target) this.target = new WebGLRenderTarget(size, size, { ...packed, samples: 4, resolveDepthBuffer: false });
     // While flying grow once, to most of the screen: a new size every few frames would stutter.
-    const grown = full && (this.target.width !== this.target.height || Math.max(w, h) > this.detail * .8);
+    const grown = this.grew = full && (this.target.width !== this.target.height || Math.max(w, h) > this.detail * .8);
     const tw = grown ? Math.ceil(G.uViewport.value.x * .66) : size, th = grown ? Math.ceil(G.uViewport.value.y * .66) : size;
     if (this.target.width !== tw || this.target.height !== th) this.target.setSize(tw, th);
 

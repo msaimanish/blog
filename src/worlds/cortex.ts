@@ -89,10 +89,10 @@ export class Cortex extends World {
       this.anchor.set(this.lettering.position.x + .03 * s, this.lettering.position.y - s * .5, 1.1);
     }
   };
-  /** Scrolling on always leads to the first portal, Work: the orbit brings it to the front, then in you go. */
+  /** Scrolling on always leads to the first portal, Work, straight to wherever it is on the ring. */
   private leading = -1; onLead?: (p: Portal) => void;
   lead() { if (this.leading < 0) this.leading = G.uTime.value; }
-  exit() { this.leading = -1; }
+  exit() { this.leading = this.faced = -1; }
   turn(by: number) { this.extra += by * tau / 6; }
   /** Dragged: the portal under the finger keeps up with it, whichever side of the ring it is on. The hand's small jumps are evened out. */
   private pull = 0; private rate = .005; private middle = 0;
@@ -128,21 +128,28 @@ export class Cortex extends World {
     if (this.held > 0 && dt > 0) this.speed = damp(this.speed, Math.max(-1.6, Math.min(1.6, pulled / dt)), 12, dt); // let go, and it coasts at the speed it had
     this.angle += step + pulled + (this.held > 0 ? 0 : this.speed * dt);
     const work = this.exits[0], led = active && this.leading >= 0 ? time - this.leading : -1;
-    if (led >= 0) work.push = 1;
-    if (active && work.push > .02) {
-      const off = Math.atan2(Math.sin(.3 - this.angle), Math.cos(.3 - this.angle)); this.extra = this.held = this.pull = 0;
-      this.angle += off * (1 - Math.exp(-(led >= 0 ? 6.5 : 2.4 * work.push) * dt));
-      if (led > .12 && Math.abs(off) < .3 && work.open > .96) { this.leading = -1; this.onLead?.(work); }
-    }
-    const n = this.exits.length;
+    if (led >= 0) { work.push = 1; if (work.open > .6) { this.leading = -1; this.onLead?.(work); } }
     this.exits.forEach((p, i) => {
-      const a = i / n * tau - this.angle + .3;
       // All of them open as you arrive, one just after the other, whether or not their worlds have finished loading.
-      p.open = wait ? 0 : Math.max(smooth(age, .05 + i * .06, .6 + i * .06), i ? 0 : smooth(led, 0, .4));
-      p.position.set(Math.sin(a) * this.R, -Math.cos(a) * this.R * Math.sin(this.tilt), Math.cos(a) * this.R * Math.cos(this.tilt));
-      if (active) { p.lookAt(cam.position); p.quaternion.multiply(turnY(-.1 * Math.sin(a))); }
+      p.open = wait ? 0 : i === this.faced ? 1 : Math.max(smooth(age, .02 + i * .05, .45 + i * .05), i ? 0 : smooth(led, 0, .3));
       p.push = Math.max(p.push * (1 - 2.4 * dt), 0);
     });
+    this.ring();
+  }
+  /** Six places, evenly spaced, each looking at where the visitor stands. */
+  private ring() {
+    const n = this.exits.length, eye = this.poses[0].pos;
+    this.exits.forEach((p, i) => {
+      const a = i / n * tau - this.angle + .3;
+      p.position.set(Math.sin(a) * this.R, -Math.cos(a) * this.R * Math.sin(this.tilt), Math.cos(a) * this.R * Math.cos(this.tilt));
+      p.lookAt(eye); p.quaternion.multiply(turnY(-.1 * Math.sin(a)));
+    });
+  }
+  private faced = -1;
+  face(name: string) {
+    this.faced = this.exits.findIndex(p => p.to === name); if (this.faced < 0) return;
+    this.angle = this.faced / this.exits.length * tau + .3; this.extra = this.pull = this.held = 0; this.speed = .085;
+    this.stage.updateWorldMatrix(true, false); this.ring(); this.exits[this.faced].open = 1;
   }
 }
 import { Quaternion } from 'three';
