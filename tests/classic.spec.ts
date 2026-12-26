@@ -11,7 +11,7 @@ const classic = (page: Page) => expect(page.locator('main.site-shell')).toBeVisi
 test('one click leaves for the classic site, from the door and from any page, and one leads back', async ({ page }) => {
   await page.goto('/'); await page.locator('.leave a').click(); await classic(page); expect(new URL(page.url()).pathname).toBe('/classic/');
   await expect(page.getByRole('heading', { name: /been building/ })).toBeAttached();
-  await page.getByRole('link', { name: '3D version' }).click(); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 });
+  await page.getByRole('link', { name: '3D site' }).click(); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 });
   await open(page, '#/work'); await reaches(page, 'work'); await page.locator('.skip').click(); await classic(page); expect(page.url()).toMatch(/\/classic\/#projects$/);
 });
 for (const [from, to] of [['/', '/classic/'], ['/#/toolkit', '/classic/#toolkit'], ['/contact', '/classic/contact/'], ['/blog', '/classic/blog/'], ['/blog/how-i-built-ghostnet/', '/classic/blog/how-i-built-ghostnet/'], ['/#/notes/how-i-built-ghostnet/read', '/classic/blog/how-i-built-ghostnet/']])
@@ -21,7 +21,7 @@ for (const [from, to] of [['/', '/classic/'], ['/#/toolkit', '/classic/#toolkit'
   });
 test('a browser that would draw by processor alone gets the classic site, and 3D if it insists', async ({ page }) => {
   await blind(page, 'slow'); await page.goto('/'); await classic(page);
-  await page.getByRole('link', { name: '3D version' }).click(); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); expect(new URL(page.url()).pathname).toBe('/');
+  await page.getByRole('link', { name: '3D site' }).click(); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 }); expect(new URL(page.url()).pathname).toBe('/');
 });
 test('files that never arrive lead to the classic site', async ({ page }) => {
   await page.route(/\/assets\/index-.*\.js/, r => r.abort()); await page.goto('/#/about'); await classic(page); expect(page.url()).toMatch(/\/classic\/#about$/);
@@ -42,6 +42,21 @@ test('the classic site is whole: every page, picture and link', async ({ page })
   await expect(page.locator('.article-title')).toContainText('GHOSTNET'); await page.getByRole('link', { name: 'Contact', exact: true }).click(); await expect(page).toHaveURL(/\/classic\/contact$/);
   expect(missing).toEqual([]);
   expect(await (await page.request.get('/classic.txt')).text(), 'the data its links to Home load').not.toContain('<!doctype html');
+});
+test('the way back to 3D never covers the bar, the switch, the chat or the words, however far the page is scrolled', async ({ page }) => {
+  test.setTimeout(90_000); const covered: string[] = [];
+  for (const [width, height] of [[390, 780], [900, 700], [1319, 800], [1320, 800], [1440, 820], [1920, 1000]]) for (const path of ['', 'blog/', 'contact/', 'blog/how-i-built-ghostnet/']) {
+    await page.setViewportSize({ width, height }); await page.goto(`/classic/${path}`); await page.waitForSelector('.to-3d');
+    covered.push(...(await page.evaluate(async () => {
+      const t = document.querySelector('.to-3d')!, bad = new Set<string>(), wide = innerWidth >= 1320;
+      const look = (y: number) => { const a = t.getBoundingClientRect(); if (a.left < 0 || a.right > innerWidth) bad.add('off the side');
+        // On narrower windows the words pass under the whole top row, bar and switch included.
+        for (const x of document.querySelectorAll(`.nav-glass, .theme-toggle, .chat-launch${wide || getComputedStyle(t).position !== 'fixed' ? ', main :is(h1, h2, h3, p, a, button, img)' : ''}`)) { const c = x.getBoundingClientRect(); if (c.width && c.left < a.right && c.right > a.left && c.top < a.bottom && c.bottom > a.top && !(getComputedStyle(t).position !== 'fixed' && x.matches('.nav-glass, .theme-toggle, .chat-launch'))) bad.add(`${x.tagName}.${x.className} "${x.textContent!.trim().slice(0, 24)}" at ${y}`); } };
+      for (const y of [0, 130, 1200, 1e6, 0]) { scrollTo({ top: y, behavior: 'instant' }); for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 40)); look(y); } }
+      return [...bad];
+    })).map(x => `${width} /${path} ${x}`));
+  }
+  expect(covered).toEqual([]);
 });
 test('the chat of the classic site is packed from its latest source, and answers', async () => {
   const { pack } = await import('../tools/chat.mjs' as string), made = readFileSync('api/chat.mjs', 'utf8');

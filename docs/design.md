@@ -57,7 +57,7 @@ The 3D site at msaimanish.tech. It began as a playground beside the previous sit
 - Nothing loads from other servers. The letters used in 3D (the name and the seven page titles) are baked into `content/letters.json`, because three's font loader fetches a script from a CDN.
 
 **Without 3D**
-- "Skip 3D" is on the opening, at Home and, on larger screens, in the bar of every page. It opens the classic site at `/classic`, on the matching page. "3D version" leads back.
+- "Skip 3D" is on the opening, at Home and, on larger screens, in the bar of every page. It opens the classic site at `/classic`, on the matching page. "3D site" leads back.
 - The classic site opens by itself where 3D can't: no WebGL 2, drawing by the processor alone, files that don't arrive, a failed start, or nothing after twenty seconds. The check is a small plain script at the top of `index.html`, so it works even when nothing else does. Search engines are never redirected.
 - `tools/classic.mjs` builds `classic/` as plain files into `dist/classic`. Its chat runs as the one server function, `api/chat.mjs`, packed by `npm run chat` from `classic/app/api/chat/route.ts`; a test fails if it is out of date.
 - Seen through its portal, a world must have something in it from every side of the ring. Toolkit gathers its clusters behind the glass and spreads them on arrival.

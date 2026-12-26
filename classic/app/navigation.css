@@ -129,6 +129,7 @@ html .site-controls .nav-glass .nav-link.active { color: var(--nav-selected-text
   .site-controls .nav-wrap *, .site-controls .theme-toggle { transition: none !important; }
 }
 
-/* The way back to the 3D site */
-.to-3d { position: fixed; z-index: 30; left: max(20px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; }
-@media (max-width: 760px) { .to-3d { position: relative; left: auto; top: auto; display: block; width: max-content; margin: 0 auto 28px; } }
+/* The way back to the 3D site: beside the theme switch, below it where the bar docks left, and at the end of the page where there is room for neither. */
+.to-3d { position: relative; z-index: 24; display: block; width: max-content; margin: 0 auto 28px; padding: 0 12px; border-radius: 999px; font: 600 13px/42px 'DM Sans', sans-serif; }
+@media (min-width: 900px) { .to-3d { position: fixed; top: 22px; right: 118px; margin: 0; } }
+@media (min-width: 1320px) { .to-3d { top: 72px; right: 24px; } }
