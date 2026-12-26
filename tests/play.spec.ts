@@ -55,3 +55,21 @@ test('the clock changes city and back', async ({ page }, info) => {
   await open(page, info.project.name === 'phone' ? 'contact' : ''); const b = page.locator('[data-city]:visible').first(); await expect(b).toHaveText(/Hyderabad, India \d\d:\d\d IST/);
   await b.click(); await expect(b).toHaveText(/Toronto, Canada \d\d:\d\d E[SD]T/); await b.click(); await expect(b).toHaveText(/Hyderabad, India \d\d:\d\d IST/);
 });
+test('the letters of the line under the name swell near the pointer and settle back', async ({ page }) => {
+  const errors = await open(page), line = page.locator('#hero p'), phone = page.viewportSize()!.width < 600;
+  const said = 'I build things, break things, learn new things, and occasionally make something cool.';
+  await expect(line.locator('.sr-only')).toHaveText(said); expect(await line.locator('[aria-hidden]').evaluate(e => e.textContent)).toBe(said);
+  await page.waitForTimeout(3000); const box = (await line.boundingBox())!, at = { x: box.x + box.width * .3, y: box.y + box.height * .4 };
+  const swollen = () => line.evaluate(p => [...p.querySelectorAll<HTMLElement>('.word span')].map(l => { const m = l.style.transform.match(/scale\((.*)\)/); return m ? Number(m[1]) : 1; }));
+  if (phone) await line.evaluate((_, p) => document.querySelector('#scene')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: p.x, clientY: p.y, pointerType: 'touch', pointerId: 7, isPrimary: true })), at); else await page.mouse.move(at.x, at.y, { steps: 5 });
+  await expect.poll(async () => Math.max(...await swollen())).toBeGreaterThan(1.15);
+  expect((await swollen()).filter(s => s === 1).length, 'only the letters nearby').toBeGreaterThan(30);
+  const now = (await line.boundingBox())!; expect(Math.abs(now.height - box.height), 'the lines do not reflow').toBeLessThan(1);
+  if (phone) await page.evaluate(() => document.querySelector('#scene')!.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch', pointerId: 7, isPrimary: true }))); else await page.mouse.move(20, 300);
+  await expect.poll(async () => Math.max(...await swollen())).toBe(1); await reaches(page, 'cortex'); expect(errors).toEqual([]);
+});
+test('with reduced motion the line under the name stays still', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone'); await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page); await page.waitForTimeout(1500);
+  const box = (await page.locator('#hero p').boundingBox())!; await page.mouse.move(box.x + 60, box.y + 20, { steps: 4 }); await page.waitForTimeout(400);
+  expect(await page.locator('#hero .word span[style*=scale]').count()).toBe(0); await expect(page.locator('#hero p')).toHaveCSS('opacity', '1');
+});

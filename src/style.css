@@ -61,6 +61,9 @@ a { color: inherit; text-decoration: none; }
 .hero { left: 0; top: 0; width: min(37vw, 480px); opacity: 0; will-change: transform; }
 .hero p { margin: 0 0 24px; font-size: clamp(18px, 1.6vw, 23px); line-height: 1.42; letter-spacing: -.02em; text-wrap: pretty; }
 .hero.on { opacity: 1; transition: opacity .4s; }
+/* The line condenses in, and its letters swell under the pointer (ui/slogan.ts), as on the classic site. */
+.hero.on p { animation: condense .95s var(--ease) both; } @keyframes condense { from { opacity: 0; filter: blur(8px); translate: 0 8px; } }
+.hero .word { display: inline-block; white-space: nowrap; } .hero .word span { display: inline-block; transform-origin: 50% 80%; }
 .panel { top: 50%; width: min(39vw, 470px); translate: 0 -50%; opacity: 0; visibility: hidden; transition: opacity .18s, visibility 0s .18s; }
 .panel.left { left: max(var(--edge), 6vw); }
 .panel.right { right: max(calc(var(--edge) + 34px), 7vw); }

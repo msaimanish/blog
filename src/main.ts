@@ -11,6 +11,7 @@ import { address, route } from './content/address';
 import { $, UI } from './ui/ui';
 import { Finder } from './ui/finder';
 import { Gauges } from './ui/gauges';
+import { slogan } from './ui/slogan';
 import { finds } from './content/finds';
 import { MAP, type Place } from './worlds/map';
 import { Cortex } from './worlds/cortex';
@@ -296,6 +297,7 @@ boot().catch(err => {
 document.addEventListener('click', e => { const a = (e.target as Element).closest<HTMLAnchorElement>('[data-classic]'); if (!a) return; a.href = window.classic.where(); try { sessionStorage.removeItem('no3d'); } catch { /* private window */ } });
 
 declare global { interface Window { playground: unknown; classic: { where(): string; go(why: 'none' | 'slow'): void } } }
+slogan($('#hero p'), () => ui.hero.classList.contains('on'));
 // For whoever opens the console: they are the kind of visitor who will want the source.
 console.info('%cHello. Everything here is readable at https://github.com/msaimanish/blog', 'font: 600 14px system-ui; color: #9160ff');
 window.playground = { get engine() { return engine; }, player, get moved() { return moved; }, reduced: () => reduced.matches } as { engine: Engine | null; player: Player };

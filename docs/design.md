@@ -46,6 +46,8 @@ The 3D site at msaimanish.tech. It began as a playground beside the previous sit
 
 **Touch.** Everything on show responds. A finger turns the portals, evened out and at the speed of the hand; the view leans after a mouse but never after a finger. The brain follows the original site: point to stir it, drag to turn it, click to send a red shock through it while the stock races. The portrait's beads part, scatter and heal. Each model has its own trick (`since` in `objects/miniatures.ts`). Scenery shares one pointer ray and one tap ring (`REACH` in `engine/shared.ts`). Hidden things can't be hit.
 
+**The line under the name** (`ui/slogan.ts`) moves as on the classic site: it condenses in on arrival, and its letters swell and lift near the pointer, or under a finger. Same numbers, scaled to this type size.
+
 **Hidden details.** Small true things, kept in `content/finds.ts`: a second tap on the object at a stop, all six letters of the name, every crystal, the clock, the far block. Nothing announces them. Each comes from the site's pages or the classic chat's notes; leave one out rather than guess. What a visitor has found stays in their own browser.
 
 **Finding things.** Search (`ui/finder.ts`) opens like a portal out of its button, closes back into it, and covers pages, posts and every stop. Each page is a round window onto its world (`Engine.portrait`), and the windows that hold a match light up while typing. Results that stay slide to their new place, and one light glides to the chosen one. The scene rests meanwhile, as one still picture softened behind the words. Back closes it. Visited pages and read posts are remembered in the visitor's own browser. An open post has its own address, `#/notes/<slug>/read`.
