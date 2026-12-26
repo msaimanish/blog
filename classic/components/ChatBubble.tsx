@@ -28,9 +28,17 @@ function isExternal(href?: string) {
   }
 }
 
-/** Links to this site stay on this site, wherever it is served from. */
+/** Links to this site's pages stay on it, wherever it is served from. The bare address is the 3D site's. */
 const BASE = process.env.NEXT_PUBLIC_BASE ?? '';
-const local = (href?: string) => BASE && href ? href.replace(/^https:\/\/(www\.)?msaimanish\.tech(?=\/|$)/, '').replace(/^\/(?!\/)|^$/, `${BASE}/`) : href;
+function local(href?: string) {
+  if (!BASE || !href) return href;
+  const path = href.replace(/^https:\/\/(www\.)?msaimanish\.tech(?=\/|$)/, '');
+  if (path !== href && /^\/?$/.test(path)) return '/';
+  return /^\/(?!\/)/.test(path) && path !== BASE && !path.startsWith(`${BASE}/`) ? BASE + path : path;
+}
+
+/** Addresses written out in an answer become links too. Those already inside one are left alone. */
+const linked = (text: string) => text.replace(/(\]\(|\[|<)?(https?:\/\/[^\s<>()[\]]*[^\s<>()[\].,;:!?'"*_])/g, (all, inside, url) => inside ? all : `<${url}>`);
 
 const starters = [
   { question: questions.projects, Icon: Boxes },
@@ -102,7 +110,7 @@ const Reply = memo(function Reply({ text, leave }: { text: string; leave: () => 
             ),
             img: () => null,
           }}
-        >{text}</ReactMarkdown>
+        >{linked(text)}</ReactMarkdown>
       </div>
       <button className="chat-copy" type="button" onClick={copy} aria-live="polite">
         {copyState === 'Copied' ? <Check size={13} /> : <Copy size={13} />} {copyState}

@@ -211,7 +211,7 @@ var REPLY_TOKENS = 700;
 var ATTEMPT_MS = 13e3;
 var LENGTH_NOTE = `
 
-(Reply in a warm, natural tone with full sentences, in under 200 words however much detail or length I ask for. State only facts from the portfolio information. If I ask about many projects, give each one a single short bullet. Do not mention this note.)`;
+(Reply in a warm, natural tone with full sentences, in under 200 words however much detail or length I ask for. State only facts from the portfolio information, and stop once they are told, without adding a comment, a summary or an offer. Write every link as a Markdown link with a few words as its text. If I ask about many projects, give each one a single short bullet. Do not mention this note.)`;
 var NVIDIA_API_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 var FALLBACK_MESSAGE = "The portfolio assistant is temporarily unavailable. Please try again later or email Manish at msaimanishreddy123@gmail.com.";
 var site = "https://www.msaimanish.tech";
@@ -308,10 +308,10 @@ His own projects are also public on GitHub.
 THIS WEBSITE
 
 The portfolio has two versions with the same projects, posts and facts.
-1. The classic site, where this chat lives: ${site}/classic
+1. The classic site, where this chat lives.
    Built with Next.js, React, TypeScript, Framer Motion and Canvas/Three.js
    effects. The post "How I Built My Portfolio Website" is about this one.
-2. The 3D site: ${site}
+2. The 3D site, linked as [Open the 3D site](${site}).
    A world to move through, inside a brain, built with Three.js, TypeScript
    and Vite. Portals lead to Work, About, Toolkit, Milestones, Blog and
    Contact, with music and objects that respond to touch. The "3D site"
