@@ -129,7 +129,10 @@ html .site-controls .nav-glass .nav-link.active { color: var(--nav-selected-text
   .site-controls .nav-wrap *, .site-controls .theme-toggle { transition: none !important; }
 }
 
-/* The way back to the 3D site: beside the theme switch, below it where the bar docks left, and at the end of the page where there is room for neither. */
-.to-3d { position: relative; z-index: 24; display: block; width: max-content; margin: 0 auto 28px; padding: 0 12px; border-radius: 999px; font: 600 13px/42px 'DM Sans', sans-serif; }
-@media (min-width: 900px) { .to-3d { position: fixed; top: 22px; right: 118px; margin: 0; } }
+/* The way back to the 3D site: beside the theme switch, below it where the bar docks left. On small screens it ends the page, level with the chat and inside the page's own margin, so it adds no height. */
+.to-3d { position: fixed; z-index: 24; top: 22px; right: 118px; padding: 0 12px; border-radius: 999px; font: 600 13px/42px 'DM Sans', sans-serif; }
 @media (min-width: 1320px) { .to-3d { top: 72px; right: 24px; } }
+@media (max-width: 899px) { body { position: relative; } .to-3d { position: absolute; top: auto; right: auto; bottom: 26px; left: clamp(18px, 4vw, 54px); } }
+
+/* Sections reached by a link start below the bar, not under it. */
+@media (max-width: 1319px) { .site-shell .section { scroll-margin-top: 52px; } }

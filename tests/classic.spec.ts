@@ -77,3 +77,31 @@ test('Toolkit’s window has something in it from every place on the ring', asyn
   });
   for (const x of off) expect(x, 'distance from the middle of the window, 1 being its rim').toBeLessThan(.6);
 });
+test('on phones the classic site ends with its page, with no strip below for the way back', async ({ browser }) => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }), page = await c.newPage();
+  for (const path of ['', 'blog/', 'contact/', 'blog/how-i-built-ghostnet/']) {
+    await page.goto(`/classic/${path}`); await page.waitForSelector('.to-3d');
+    const r = await page.evaluate(() => { const b = document.querySelector('.to-3d')!.getBoundingClientRect(), m = document.querySelector('main')!.getBoundingClientRect(); return { extra: document.documentElement.scrollHeight - Math.round(m.bottom + scrollY), inside: b.bottom <= m.bottom }; });
+    expect(r, path).toEqual({ extra: 0, inside: true });
+  }
+  await c.close();
+});
+test('the way back opens the same page of the 3D site', async ({ page }) => {
+  await page.goto('/classic/blog/how-i-built-ghostnet/'); await expect(page.locator('.to-3d')).toHaveAttribute('href', '/blog/how-i-built-ghostnet');
+  await page.goto('/classic/contact/'); await page.locator('.to-3d').click(); await expect(page).toHaveURL(/[^c]\/contact$/); await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 });
+});
+for (const [width, height] of [[390, 780], [1024, 700], [1440, 820]]) test(`a link in a chat answer shows the part it leads to at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await page.route('**/api/chat', r => r.fulfill({ json: { message: '[See his experience](/#experience)' } }));
+  await page.goto('/classic/'); await page.locator('.chat-launch').click(); await page.locator('.chat-starters button').first().click(); await page.locator('.chat-markdown a').click();
+  await expect(page.locator('.chat-panel')).toHaveCount(0); await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => { const k = document.querySelector('#experience .section-kicker')!.getBoundingClientRect(), n = document.querySelector('.nav-glass')!.getBoundingClientRect(); return { under: k.top < n.bottom && k.left < n.right && k.right > n.left, top: k.top }; });
+  expect(r.under, 'its heading is clear of the bar').toBe(false); expect(r.top).toBeLessThan(height / 2);
+});
+test('without JavaScript there is a way to the classic site, and posts can be read', async ({ browser }) => {
+  const c = await browser.newContext({ javaScriptEnabled: false }), page = await c.newPage();
+  await page.goto('/'); await expect(page.locator('.gate')).toBeHidden(); await page.getByRole('link', { name: 'Open the classic site' }).click(); expect(new URL(page.url()).pathname).toBe('/classic/');
+  await page.goto('/blog/how-i-built-ghostnet/'); await expect(page.getByRole('heading', { name: /GHOSTNET/ }).first()).toBeVisible(); await expect(page.getByRole('link', { name: 'Open the classic site' })).toHaveAttribute('href', '/classic/blog/how-i-built-ghostnet/'); await c.close();
+});
+test('a wrong address leads somewhere', async ({ page }) => {
+  await page.goto('/404.html'); await expect(page.getByRole('link', { name: 'Go Home' })).toHaveAttribute('href', '/'); await expect(page.getByRole('link', { name: 'Classic site' })).toBeVisible();
+});

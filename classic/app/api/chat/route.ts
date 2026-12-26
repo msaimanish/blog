@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createChatLimiter } from '@/lib/chat-rate-limit';
 import { CHAT_LIMIT, HISTORY_LIMIT, questions } from '@/lib/chat';
 import { getPosts } from '@/lib/blog';
-import { cgpa, internship, projects, socialLinks } from '@/lib/portfolio';
+import { cgpa, internship, projects, resume, socialLinks } from '@/lib/portfolio';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -64,8 +64,12 @@ const projectNotes = projects.map((project) =>
 const knowledge = `
 IDENTITY
 Sai Manish Reddy M is a Computer Science undergraduate at GITAM
-University, Hyderabad, India. He expects to graduate in April 2028
-and has a CGPA of ${cgpa}/10.0.
+University, Hyderabad, India. He is based in Hyderabad, expects to
+graduate in April 2028 and has a CGPA of ${cgpa}/10.0.
+
+RESUME
+His resume is on Google Drive: ${resume}
+It is also the Resume button at the top of every page.
 
 He is interested in AI/ML engineering, agentic AI, NLP, computer
 vision, software engineering, and MLOps.
@@ -113,6 +117,29 @@ It integrates a Streamlit interface with a ConvNeXt-based detection
 pipeline that classifies plants and returns bounding boxes for weeds.
 The team used a transfer-learned model trained on Google Cloud TPUs.
 
+OPEN SOURCE
+
+Matplotlib (October - November 2026, merged)
+Manish fixed a misleading version-warning banner on Matplotlib's
+development documentation pages by implementing a page-specific Sphinx
+callback. It is his first contribution to an outside project.
+Pull request: https://github.com/matplotlib/matplotlib/pull/32543
+Story: ${site}/blog/first-matplotlib-contribution
+His own projects are also public on GitHub.
+
+THIS WEBSITE
+
+The portfolio has two versions with the same projects, posts and facts.
+1. The classic site, where this chat lives: ${site}/classic
+   Built with Next.js, React, TypeScript, Framer Motion and Canvas/Three.js
+   effects. The post "How I Built My Portfolio Website" is about this one.
+2. The 3D site: ${site}
+   A world to move through, inside a brain, built with Three.js, TypeScript
+   and Vite. Portals lead to Work, About, Toolkit, Milestones, Blog and
+   Contact, with music and objects that respond to touch. The "3D site"
+   button opens it. Browsers without WebGL get the classic site instead.
+Source code: https://github.com/msaimanish/blog
+
 PUBLISHED BLOG POSTS (newest first)
 ${getPosts().map(({ title, slug, summary }) => `${title} — ${site}/blog/${slug}\n${summary}`).join('\n')}
 
@@ -141,17 +168,21 @@ Project: Slidesmart, an AI-powered educational slide-generation tool.
 
 2. NewHacks 2022
 Achievement: Winner of the Synopsys Smart Everything Sponsor Prize.
-Institution: University of Toronto.
+Organizers: Major League Hacking (MLH) and the University of Toronto.
+Date: November 2022.
 Project: tPay, a facial-recognition-based payment authentication system.
 Be precise: this is the sponsor-prize achievement specified in
 Manish's portfolio, not a separately asserted overall first-place win.
 
 3. Harvest Hacks
 Achievement: 2nd Place Overall.
+Organizer: Major League Hacking (MLH).
+Date: November 2022. The venue is not in these notes.
 Project: Weed Detech, a computer-vision weed detection application.
 
 4. Smart India Hackathon 2026
 Achievement: Internal Round Qualifier among 154 participating teams.
+Date: September 2026.
 Organization: Oil India Limited.
 Problem statement: 26165.
 Project: SIFSentinel.
@@ -204,8 +235,22 @@ Operating Systems, and Database Management Systems.
 CONTACT AND SOCIAL LINKS
 
 Email: msaimanishreddy123@gmail.com
-Portfolio: ${site}
+Contact page: ${site}/contact
 ${socialLinks.map(({ label, href }) => `${label}: ${href}`).join('\n')}
+`;
+
+/** Parts of the site an answer may point to. The chat window opens these in place. */
+const pages = `
+Projects: /#projects
+About: /#about
+Experience: /#experience
+Open source: /#opensource
+Skills: /#toolkit
+Hackathons and awards: /#milestones
+Education: /#education
+Contact: /contact
+Blog: /blog
+Resume: ${resume}
 `;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -407,7 +452,15 @@ ANSWERING RULES:
     the reply brief and redirect to the portfolio when appropriate.
 12. Do not claim that you performed an action, accessed a repository,
     or verified a fact externally unless you actually did so.
+13. If asked for his resume or CV, give the resume link straight away.
+14. When a page below covers the answer, end with one Markdown link to it,
+    such as [See his experience](/#experience). Copy links and blog post
+    titles exactly as written here and never make one up.
+15. Describe his work only as far as the notes do. Do not add what he
+    learned, how well he did, or why it matters unless the notes say so.
 
+PAGES YOU MAY LINK TO:
+${pages}
 TODAY'S DATE: ${new Date().toISOString().slice(0, 10)}
 
 CONFIGURED MODEL:

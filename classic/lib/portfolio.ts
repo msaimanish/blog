@@ -7,6 +7,8 @@ export const internship = {
   summary: 'Worked on computer vision features, web performance, and backend reliability for e-commerce applications.',
 };
 
+export const resume = 'https://drive.google.com/file/d/1NwHeAfLlHy0C4XLX3pwSqAOSp6fMOiTP/view';
+
 export const projects = [
   {
     name: 'NexCord',

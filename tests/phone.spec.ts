@@ -130,3 +130,12 @@ for (const [width, height] of [[667, 375], [844, 390], [320, 568]]) test(`everyt
   const r = await page.evaluate(() => { const box = (s: string) => { const b = document.querySelector(s)!.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }; return { hero: box('.hero .links'), where: box('.where'), sound: box('#sound'), find: box('.find') }; });
   expect(r.hero.r).toBeLessThanOrEqual(width); expect(r.hero.b).toBeLessThanOrEqual(height); expect(r.where.r).toBeLessThanOrEqual(r.find.l);
 });
+test('the way out of 3D is on every page of a phone, clear of the words, the sound and the stops', async ({ page }) => {
+  await open(page); const bad: string[] = [];
+  for (const w of ['work', 'contact']) {
+    await page.evaluate(w => { location.hash = `#/${w}`; }, w); await reaches(page, w); await page.waitForTimeout(600); await page.evaluate(() => { const h = document.querySelector('#hint')!; h.textContent = 'Swipe up to keep going'; h.classList.add('on'); });
+    bad.push(...await page.evaluate(w => { const box = (s: string) => document.querySelector(s)!.getBoundingClientRect(), k = box('.skip'); return ['.panel .inner', '#sound', '#rail', '.where', '#hint'].filter(s => { const c = box(s); return k.left < c.right && k.right > c.left && k.top < c.bottom && k.bottom > c.top; }).map(s => `${w} ${s}`).concat(k.width < 60 || k.left < 0 || k.bottom > innerHeight ? [`${w} size`] : []); }, w));
+  }
+  expect(bad).toEqual([]);
+  await page.locator('.skip').tap(); await expect(page).toHaveURL(/\/classic\/contact\/$/);
+});

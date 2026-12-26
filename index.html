@@ -48,8 +48,14 @@
       }, 1000);
     })();
   </script>
+  <noscript class="style"><style>
+    html, body { overflow: auto !important; height: auto !important; position: static !important; } body > :not(noscript) { display: none !important; }
+    noscript:not(.out) { display: block; max-width: 680px; margin: 0 auto; padding: 8vh 22px 14vh; font-size: 18px; line-height: 1.7; } noscript a { color: #cfb8ff; } noscript img { max-width: 100%; height: auto; } noscript pre { overflow: auto; }
+    noscript.out { display: block; } .leave-plain { max-width: 680px; margin: 0 auto; padding: 8vh 22px 0; } .leave-plain a { display: inline-block; padding: 12px 20px; border-radius: 15px; background: #fffaf0; color: #17102f; font-weight: 600; text-decoration: none; }
+  </style></noscript>
 </head>
 <body data-state="loading">
+  <noscript class="out"><p class="leave-plain"><a href="/classic/">Open the classic site</a></p></noscript>
   <canvas id="scene" aria-hidden="true"></canvas>
   <div id="labels"></div>
 
@@ -79,7 +85,7 @@
     <div>
       <p class="line"><b style="--c:#cfb8ff;--i:0">Step</b> <b style="--c:#68f4dd;--i:1">inside.</b></p>
       <div class="choices"><button class="button" id="enter">With sound</button><button class="plain" id="quiet">Without sound</button></div>
-      <p class="leave"><a href="/classic/" data-classic title="Open the classic site, without 3D">Skip 3D</a></p>
+      <p class="leave"><a href="/classic/" data-classic title="Open the classic site, without 3D"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M3.500 9h17M7.500 13h9M7.500 16h5.500"/></svg>Skip 3D</a></p>
       <p class="wait" role="status"></p>
       <p class="trouble" id="trouble" hidden></p>
     </div>
@@ -93,7 +99,7 @@
     <div class="found"></div></div>
   </dialog>
   <div class="text" id="text" data-scroll hidden></div>
-  <noscript><p>The 3D site needs JavaScript. <a href="/classic/">The classic site</a> doesn’t.</p></noscript>
+  <noscript><h1>Manish</h1><p>The 3D site needs JavaScript. The classic site doesn’t.</p></noscript>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

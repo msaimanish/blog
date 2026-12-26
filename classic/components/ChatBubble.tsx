@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
@@ -73,7 +73,7 @@ function Welcome({ ask }: { ask: (question: string) => void }) {
   );
 }
 
-const Reply = memo(function Reply({ text }: { text: string }) {
+const Reply = memo(function Reply({ text, leave }: { text: string; leave: () => void }) {
   const [copyState, setCopyState] = useState('Copy');
   useEffect(() => {
     if (copyState === 'Copy') return;
@@ -97,7 +97,8 @@ const Reply = memo(function Reply({ text }: { text: string }) {
           skipHtml
           components={{
             a: ({ href, children }) => (
-              <a href={local(href)} target={isExternal(href) ? '_blank' : undefined} rel="noreferrer">{children}</a>
+              <a href={local(href)} target={isExternal(href) ? '_blank' : undefined} rel="noreferrer"
+                onClick={() => { if (!isExternal(href)) leave(); }}>{children}</a>
             ),
             img: () => null,
           }}
@@ -144,6 +145,9 @@ export default function ChatBubble() {
     setOpen(false);
     requestAnimationFrame(() => launcher.current?.focus({ preventScroll: true }));
   }
+
+  // A link to a part of this site closes the chat, which would otherwise cover what it leads to.
+  const leave = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (!open) return;
@@ -299,7 +303,7 @@ export default function ChatBubble() {
                     {turns.map(({ question, status, answer, error }, i) => (
                       <div className="chat-turn" key={i}>
                         <div className="chat-question">{question}</div>
-                        {answer && <Reply text={answer} />}
+                        {answer && <Reply text={answer} leave={leave} />}
                         {status === 'pending' && (
                           <div className="chat-wait"><i /><i /><i /><span className="sr-only">Thinking…</span></div>
                         )}

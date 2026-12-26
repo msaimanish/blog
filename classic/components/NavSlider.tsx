@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { resume } from '@/lib/portfolio';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 const links = [
@@ -57,7 +58,7 @@ export default function NavSlider() {
             {link.label}
           </Link>
         ))}
-        <a href="https://drive.google.com/file/d/1NwHeAfLlHy0C4XLX3pwSqAOSp6fMOiTP/view"
+        <a href={resume}
           target="_blank" rel="noopener noreferrer" style={slot(links.length)}
           className="nav-link nav-resume" aria-label="View resume on Google Drive (opens in a new tab)"
           title="View resume on Google Drive (opens in a new tab)">
