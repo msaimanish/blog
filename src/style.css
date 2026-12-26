@@ -114,6 +114,19 @@ a { color: inherit; text-decoration: none; }
 .local.on { opacity: 1; }
 .hint { left: 50%; translate: -50% 0; opacity: 0; transition: opacity .7s; text-align: center; pointer-events: none; white-space: nowrap; }
 .hint.on { opacity: 1; }
+.local button, .place button { padding: 0; font: inherit; color: inherit; } .local button { padding: 4px 0; margin: -4px 0; } .local time, .place time { font-variant-numeric: tabular-nums; }
+:is(.local, .place) button:hover { color: var(--fg); }
+/* ---- numbers beside the ice, and small things found */
+#gauges { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .5s; } #gauges.on { opacity: 1; }
+#gauges p { position: absolute; left: 0; top: 0; margin: 0; width: max-content; max-width: 172px; padding-right: 14px; text-align: right; transition: opacity .4s; will-change: transform; }
+#gauges p.right { padding: 0 0 0 14px; text-align: left; }
+#gauges p::after { content: ''; position: absolute; right: 2px; top: 50%; width: 8px; height: 1px; background: #d9defc; opacity: .6; } #gauges p.right::after { right: auto; left: 2px; }
+#gauges b { display: block; font: 600 15px/1.3 var(--body); font-variant-numeric: tabular-nums; color: #d9defc; text-shadow: 0 1px 10px rgba(8, 6, 30, .9); }
+#gauges span { position: absolute; top: 100%; right: 14px; width: 172px; font-size: 13px; line-height: 1.3; color: var(--soft); text-shadow: 0 1px 8px rgba(8, 6, 30, 1); opacity: 0; translate: 0 -4px; transition: opacity .3s, translate .3s var(--ease); } #gauges .right span { right: auto; left: 14px; }
+#gauges .near span { opacity: 1; translate: none; }
+.aside { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 8px; margin: 0; width: max-content; max-width: min(560px, calc(100vw - 44px)); text-align: center; font-size: 17px; line-height: 1.35; font-variant-numeric: tabular-nums; text-wrap: balance; text-shadow: 0 1px 14px rgba(8, 6, 24, .95), 0 0 3px rgba(8, 6, 24, .7); opacity: 0; pointer-events: none; transition: opacity .35s, translate .5s var(--ease); }
+.aside.on { opacity: 1; translate: -50% 0; } .aside.on a { pointer-events: auto; color: inherit; text-underline-offset: 3px; } .aside small { display: block; margin-top: 2px; font-size: 14px; color: var(--soft); }
+@media (max-aspect-ratio: 9/10) { .aside { top: 68px; bottom: auto; font-size: 15px; } .aside small { margin: 0; font-size: 13px; } #gauges b { font-size: 12px; } #gauges p.right { padding-left: 5px; } #gauges p::after { display: none; } #gauges span { display: none; } }
 .sound { right: var(--edge); display: flex; align-items: center; gap: 10px; font-weight: 550; }
 .sound canvas { width: 48px; height: 22px; }
 .sound:hover { color: var(--fg); }
@@ -180,7 +193,7 @@ body:is([data-state='loading'], [data-state='ready']) :is(.top, .sound, .rail, #
 /* The scene, caught as it was and softened once: a live blur would be worked out again for every frame. */
 .scene { position: absolute; z-index: -2; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); filter: blur(16px) saturate(1.4); }
 .desk::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(90vw 70vh at 78% 0, rgba(84, 47, 190, .34), transparent), radial-gradient(70vw 60vh at 8% 100%, rgba(20, 120, 112, .24), transparent), rgba(9, 6, 24, .8); }
-:is(.top, #hero, #labels, #panel, #rail, .local, .hint, .sound) { transition: opacity .3s; } body:has(.finder[open]:not(.closing)) :is(.top, #hero, #labels, #panel, #rail, .local, .hint, .sound) { opacity: 0; } /* the page's own words step aside */
+:is(.top, #hero, #labels, #panel, #rail, .local, .hint, .sound) { transition: opacity .3s; } body:has(.finder[open]:not(.closing)) :is(#gauges, .aside) { opacity: 0; } body:has(.finder[open]:not(.closing)) :is(.top, #hero, #labels, #panel, #rail, .local, .hint, .sound) { opacity: 0; } /* the page's own words step aside */
 .finder[open] .desk { animation: open .52s cubic-bezier(.4, .1, .15, 1); }
 /* And closes the way it came. */
 .finder.closing { pointer-events: none; } .finder.closing .desk { animation: shut .26s cubic-bezier(.5, 0, .8, .4) forwards; } @keyframes shut { from { clip-path: circle(var(--r) at var(--x) var(--y)); } to { clip-path: circle(0 at var(--x) var(--y)); } }

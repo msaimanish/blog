@@ -5,13 +5,14 @@ import {
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { SimplexNoise } from 'three/examples/jsm/math/SimplexNoise.js';
 import { packed } from '../engine/post';
-import { G, REACH, damp, generator, tau } from '../engine/shared';
+import { G, REACH, clamp, damp, generator, spring, tau } from '../engine/shared';
 import type { Touchable } from '../engine/world';
 import { Figure } from './figure';
+import type { Model } from './miniatures';
 
 /** What the frozen place shares: the baked surface, the light under the ice, and the shock. */
 export const cold = {
-  tIce: { value: null as unknown }, uHeart: { value: new Vector3() }, uShock: { value: -99 }, uEnergy: { value: 0 }, uGrow: { value: 1 }, uMirrored: { value: 0 }, uQuiet: { value: new Vector3() },
+  tIce: { value: null as unknown }, uHeart: { value: new Vector3() }, uShock: { value: -99 }, uEnergy: { value: 0 }, uGrow: { value: 1 }, uMirrored: { value: 0 }, uDance: { value: 0 }, uQuiet: { value: new Vector3() },
   uFogC: { value: new Color('#161a3d') },
 };
 
@@ -119,7 +120,7 @@ export function lights() {
           vec3 p = vec3(position.x + 5.*sin(x*2.2 + t + uSeed), uv.y*uTall + 3.4*sin(x*1.9 - t + uSeed) + 1.2*sin(x*5.1 + t*1.6), fold*7.);
           vec4 w = modelMatrix*vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w;
         }`,
-      fragmentShader: /* glsl */`varying vec2 vP; varying vec3 vW; uniform sampler2D tIce; uniform float uTime, uSeed, uPower, uGrow, uEnergy, uBass; uniform vec2 uViewport; uniform vec3 uQuiet; ${REACH}
+      fragmentShader: /* glsl */`varying vec2 vP; varying vec3 vW; uniform sampler2D tIce; uniform float uTime, uSeed, uPower, uGrow, uEnergy, uBass, uDance; uniform vec2 uViewport; uniform vec3 uQuiet; ${REACH}
         void main(){
           float x = vP.x, v = vP.y;
           float fine = texture2D(tIce, vec2(x*1.7 + uTime*.0035, uSeed*.31 + v*.012)).a, broad = texture2D(tIce, vec2(x*.33 - uTime*.0022, uSeed*.17 + uTime*.0016)).b;
@@ -129,7 +130,7 @@ export function lights() {
           vec2 g = (gl_FragCoord.xy/uViewport - uQuiet.xy)*vec2(uViewport.x/uViewport.y, 1.)/max(uQuiet.z, .001); a *= 1. - .72*exp(-dot(g*vec2(.55, 1.), g*vec2(.55, 1.)));
           vec3 c = mix(vec3(.05,.95,.6), vec3(.26,.2,1.), smoothstep(.04, .42, v)); c = mix(c, vec3(.75,.14,.7), smoothstep(.4, .85, v)*.6);
           c = mix(c, vec3(1.,.03,.06), min(uEnergy*1.4, 1.)*.94);
-          gl_FragColor = vec4(c*a*uPower*uGrow*(1. + .35*uBass + .8*feel(vW, 11.)), 1.);
+          gl_FragColor = vec4(c*a*uPower*uGrow*(1. + .35*uBass + .8*feel(vW, 11.) + uDance*(.9 + .9*sin(x*26. - uTime*5.))), 1.);
         }`,
     }));
     mesh.position.set(0, o.y, o.z); mesh.frustumCulled = false; group.add(mesh);
@@ -279,14 +280,23 @@ function block(seed: number) {
 type Bit = { p: Vector3; v: Vector3; q: Quaternion; w: Vector3; s: number };
 const CHIPS = 34;
 
-/** One of the project models, caught in a block of ice that shatters at a tap and freezes over again. */
+/** The lake as the blocks feel it: how the screen maps onto it, how far they may go, and what stands in the way. */
+export const lake = { focal: 1, below: 5, half: 1, near: 3.6, far: -19, rocks: [] as { x: number; z: number; r: number; hit(speed: number): void }[] };
+
+/** One of the project models, caught in a block of ice that shatters at a tap and freezes over again. It slides over the lake when pushed. */
 export class Frozen extends Group {
+  /** Where it rests, how fast it slides, and what is left of the hand's push. */
+  home = new Vector3(); vx = { v: 0 }; vz = { v: 0 }; private pullX = 0; private pullZ = 0; private grip = 0; idle = 99; slid = false;
+  get pace() { return Math.hypot(this.vx.v, this.vz.v); }
+  /** How far its sides reach on the ice. */
+  get wide() { return this.size * this.scale.x * .98; }
+  shove(x: number, z: number) { this.vx.v += x; this.vz.v += z; this.idle = 0; this.speed += clamp(x * .5, -3, 3); }
   figure: Figure; ice: Mesh; hit: Touchable; private chips: InstancedMesh; private bits: Bit[] = [];
   /** Seconds since it broke. */
   since = 99; hover = 0; private goal = 0; private seed: number; private turn = 0; private speed = 0;
-  constructor(public slug: string, label: string, model: string, public size: number, seed: number, on: { enter(): void; leave(): void; open(): void }) {
+  constructor(public slug: string, label: string, model: string, public size: number, seed: number, on: { enter(): void; leave(): void; open(): void }, private still?: Model) {
     super();
-    this.seed = seed; this.figure = new Figure(model, 1.12, { yaw: -.15 }); this.hit = this.figure.hit; this.figure.scale.setScalar(size);
+    this.seed = seed; this.figure = new Figure(model, 1.12, { yaw: -.15, model: still }); this.hit = this.figure.hit; this.figure.scale.setScalar(size);
     this.ice = new Mesh(block(seed), clear({ color: '#a9b6ff', see: true })); this.ice.scale.setScalar(size); this.ice.renderOrder = 3; this.ice.raycast = () => {};
     this.chips = new InstancedMesh(crystal(), clear({ color: '#a9b6ff' }), CHIPS); this.chips.visible = false; this.chips.frustumCulled = false; this.chips.raycast = () => {};
     this.hit.scale.setScalar(1.75);
@@ -294,8 +304,13 @@ export class Frozen extends Group {
     const figure = this.hit.userData.touch!, r = generator(seed + 3);
     this.hit.userData.touch = {
       label, ready: () => this.visible, enter: () => { this.goal = 1; on.enter(); }, leave: () => { this.goal = 0; on.leave(); },
-      drag: dx => { this.speed = Math.max(-7, Math.min(7, dx * .4)); },
+      // The hand moves it over the ice: up the screen is away, and it keeps its place under the pointer.
+      drag: (dx, dy) => {
+        const d = 15 - this.position.z - this.pullZ, z = clamp(dy * d * d / (lake.below * lake.focal), -2.5, 2.5);
+        this.pullZ += z; this.pullX += dx * d / lake.focal - this.position.x * z / d; this.grip = .12; this.idle = 0; this.slid = true;
+      },
       tap: () => {
+        if (this.still) { this.speed = 5; this.figure.since = 0; on.open(); return; } // this one isn't finished: it only shivers
         if (this.since < 2.4) return;
         this.since = 0; figure.tap!(new Vector3()); on.open();
         this.bits = Array.from({ length: CHIPS }, () => {
@@ -305,11 +320,41 @@ export class Frozen extends Group {
       },
     };
   }
+  /** Slide, slow down, bounce off the edges and the crystals, and drift home once left alone. */
+  private slide(dt: number) {
+    const at = this.position, px = this.pullX * (1 - Math.exp(-20 * dt)), pz = this.pullZ * (1 - Math.exp(-20 * dt));
+    this.idle += dt; this.grip -= dt;
+    if (this.grip > 0 && dt > 0) {
+      this.pullX -= px; this.pullZ -= pz; at.x += px; at.z += pz;
+      this.vx.v = damp(this.vx.v, clamp(px / dt, -13, 13), 16, dt); this.vz.v = damp(this.vz.v, clamp(pz / dt, -13, 13), 16, dt); this.speed = damp(this.speed, clamp(this.vx.v * .22, -2.4, 2.4), 6, dt);
+    } else if (this.idle > 6) {
+      this.pullX = this.pullZ = 0; at.x = spring(at.x, this.vx, this.home.x, 1.1, dt); at.z = spring(at.z, this.vz, this.home.z, 1.1, dt); return;
+    } else {
+      this.pullX = this.pullZ = 0; const k = Math.exp(-.85 * dt); this.vx.v *= k; this.vz.v *= k; at.x += this.vx.v * dt; at.z += this.vz.v * dt;
+    }
+    const edge = Math.max(.1, lake.half * (15 - at.z) / 15 - this.wide);
+    if (Math.abs(at.x) > edge) { at.x = Math.sign(at.x) * edge; if (this.vx.v * at.x > 0) this.vx.v *= -.5; }
+    if (at.z > lake.near || at.z < lake.far) { const over = at.z > lake.near; at.z = over ? lake.near : lake.far; if (over === this.vz.v > 0) this.vz.v *= -.5; }
+    for (const o of lake.rocks) {
+      const dx = at.x - o.x, dz = at.z - o.z, d = Math.hypot(dx, dz) || .01, gap = o.r + this.wide - d; if (gap <= 0) continue;
+      const nx = dx / d, nz = dz / d, into = this.vx.v * nx + this.vz.v * nz; at.x += nx * gap; at.z += nz * gap;
+      if (into < 0) { this.vx.v -= 1.5 * into * nx; this.vz.v -= 1.5 * into * nz; this.speed += clamp(-into * .5, -3, 3); if (into < -.6) o.hit(-into); }
+    }
+  }
+  /** Two blocks that touch push each other away. Returns how hard they met. */
+  meet(o: Frozen) {
+    if (this.idle > 6 && o.idle > 6) return 0;
+    const dx = o.position.x - this.position.x, dz = o.position.z - this.position.z, d = Math.hypot(dx, dz) || .01, gap = this.wide + o.wide - d; if (gap <= 0) return 0;
+    const nx = dx / d, nz = dz / d, into = (this.vx.v - o.vx.v) * nx + (this.vz.v - o.vz.v) * nz;
+    this.position.x -= nx * gap / 2; this.position.z -= nz * gap / 2; o.position.x += nx * gap / 2; o.position.z += nz * gap / 2;
+    if (into <= 0) return 0;
+    const j = into * .92; this.vx.v -= j * nx; this.vz.v -= j * nz; o.shove(j * nx, j * nz); this.idle = Math.min(this.idle, 1); return into;
+  }
   tick(t: number, dt: number, floor: number) {
-    this.since += dt; this.hover = damp(this.hover, this.goal, 7, dt); this.figure.tick(t, dt);
+    this.slide(dt); this.since += dt; this.hover = damp(this.hover, this.goal, 7, dt); this.figure.tick(t, dt);
     this.speed = damp(this.speed, 0, 1.4, dt); this.turn += (this.speed + .1) * dt;
     this.position.y = this.size * 1.12 + .12 * Math.sin(t * .6 + this.seed) + .16 * this.hover;
-    this.rotation.set(.06 * Math.sin(t * .4 + this.seed), .3 * Math.sin(this.turn) + this.speed * .12, .07 * Math.sin(t * .33 + this.seed * 2));
+    this.rotation.set(.06 * Math.sin(t * .4 + this.seed), .3 * Math.sin(this.turn) + this.speed * .12, .07 * Math.sin(t * .33 + this.seed * 2) - clamp(this.vx.v * .018, -.16, .16));
     // Whole, gone, then freezing over again from nothing.
     const back = Math.min(1, Math.max(0, (this.since - 3.2) / 1.6)), k = this.since < 3.2 ? 0 : 1 - (1 - back) ** 3;
     this.ice.visible = k > .02; this.ice.scale.setScalar(this.size * (.72 + .28 * k + .03 * this.hover)); this.ice.rotation.y = this.seed;

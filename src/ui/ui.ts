@@ -3,11 +3,22 @@ import type { World } from '../engine/world';
 import * as P from '../content/panels';
 import { SITE, day, html, posts } from '../content/posts';
 import { MAP, type Place } from '../worlds/map';
-import { readPosts, seen } from './finder';
+import { memory, readPosts, seen } from './finder';
+import { finds } from '../content/finds';
+import { roll } from './roll';
+
+const found = memory('found');
 
 export const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
-const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-export function tickClock() { for (const t of document.querySelectorAll('[data-clock]')) t.textContent = `${clock.format(new Date())} IST`; }
+/** The clock knows both cities Manish has studied in. */
+const city = (name: string, timeZone: string, zone?: string) => {
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), short = new Intl.DateTimeFormat('en-CA', { timeZone, timeZoneName: 'short' });
+  return { name, now: () => `${clock.format(new Date())} ${zone ?? short.formatToParts(new Date()).find(p => p.type === 'timeZoneName')?.value ?? ''}` };
+};
+const cities = [city('Hyderabad, India', 'Asia/Kolkata', 'IST'), city('Toronto, Canada', 'America/Toronto')]; let where = 0;
+export function tickClock() {
+  for (const t of document.querySelectorAll('[data-clock]')) { t.textContent = cities[where].now(); t.previousSibling!.textContent = `${cities[where].name} `; }
+}
 
 type Actions = { go(place: Place, stop?: number): void; stop(i: number): void; hover(p: Portal | null): void; skill(name: string | null): void; pause(on: boolean): void; find(posts: boolean): void; reading(slug: string): void; done(): void };
 
@@ -23,6 +34,7 @@ export class UI {
       if (go) act.go(go.dataset.go as Place);
       if (read) this.read(read.dataset.read!);
       if (copy) void this.copy(copy);
+      if (t.closest('[data-city]')) this.city();
       if (t.closest('[data-text]')) this.plain(this.text.hasAttribute('hidden'));
       if (t.closest('[data-close]') || t === this.reader) this.reader.close();
     });
@@ -81,7 +93,7 @@ export class UI {
     }
   }
   stop(w: World, i: number | null) {
-    clearTimeout(this.wait);
+    clearTimeout(this.wait); if (i === null) this.hush();
     if (i !== null) this.where(w, i);
     const s = i === null ? null : w.stops[i], home = w.name === 'cortex';
     this.hero.classList.toggle('on', home && i !== null); this.hero.inert = !(home && i !== null); $('#local').classList.toggle('on', home && i !== null);
@@ -92,6 +104,8 @@ export class UI {
     if (!s?.panel) return;
     this.wait = window.setTimeout(() => {
       this.panel.className = `panel ${s.side} on`; this.panel.inert = false; this.panel.querySelector('.inner')!.innerHTML = s.panel!; tickClock();
+      const grade = this.panel.querySelector<HTMLElement>('.grade strong');
+      if (grade) { this.panel.setAttribute('aria-busy', 'true'); roll(grade, grade.textContent!, 900); setTimeout(() => this.panel.removeAttribute('aria-busy'), 1000); }
     }, 40);
   }
   /** Which world this is, and how far through it. */
@@ -107,7 +121,27 @@ export class UI {
   }
   private hintTimer = 0;
   hint(text: string, seconds = 6) {
-    const h = $('#hint'); h.textContent = text; h.classList.add('on'); clearTimeout(this.hintTimer); this.hintTimer = window.setTimeout(() => h.classList.remove('on'), seconds * 1000);
+    this.hush(); const h = $('#hint'); h.textContent = text; h.classList.add('on'); clearTimeout(this.hintTimer); this.hintTimer = window.setTimeout(() => h.classList.remove('on'), seconds * 1000);
+  }
+  private asideTimer = 0;
+  /** Something small and true, found by playing. It counts what has been found, and never asks for more. */
+  aside(id: string, fill: Record<string, string> = {}) {
+    const f = finds.find(x => x.id === id); if (!f) return;
+    const roomy = innerWidth / innerHeight > 1.3, all = finds.filter(x => !x.wide || roomy || found.has(x.id)), fresh = !found.has(id); found.add(id);
+    const n = all.filter(x => found.has(x.id)).length, el = $('#aside'), text = f.text.replace(/\{(\w+)\}/g, (_, k: string) => fill[k] ?? ''), last = fresh && n === all.length;
+    // Read out once, whole; the tumbling digits are for the eye only.
+    const words = document.createElement(f.href ? 'a' : 'span'); if (f.href) { words.setAttribute('href', f.href); words.setAttribute('target', '_blank'); words.setAttribute('rel', 'noreferrer'); }
+    const count = document.createElement('small'); words.textContent = text; count.textContent = last ? 'That was the last one. Thanks for looking so closely.' : `${n} of ${all.length} found`;
+    el.replaceChildren(words, count); el.setAttribute('aria-busy', 'true'); roll(words, text); if (!last) roll(count, count.textContent, 500);
+    setTimeout(() => el.removeAttribute('aria-busy'), 700);
+    el.classList.add('on'); $('#hint').classList.remove('on'); clearTimeout(this.asideTimer); this.asideTimer = window.setTimeout(() => this.hush(), 5600);
+    return last;
+  }
+  hush() { clearTimeout(this.asideTimer); $('#aside').classList.remove('on'); }
+  private city() {
+    where = 1 - where; tickClock();
+    for (const t of document.querySelectorAll<HTMLElement>('[data-city] time')) roll(t, cities[where].now(), 480);
+    if (where) this.aside('toronto');
   }
   unhint() { $('#hint').classList.remove('on'); }
 }

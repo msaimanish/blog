@@ -7,9 +7,9 @@ import { MAP, ORDER, type Place } from '../worlds/map';
 type Entry = { group: 'Pages' | 'Posts' | 'Work' | 'About' | 'Toolkit' | 'Milestones' | 'Contact'; title: string; note: string; text: string; tags: string; run: () => void };
 type Act = { opened(): void; closed(back: boolean, then?: () => void): void; go(place: Place, stop?: number): void; read(slug: string): void; worlds(): Iterable<World>; here(): string | undefined; picture(name: string): HTMLCanvasElement | undefined; still(): HTMLCanvasElement | undefined; pause(on: boolean): void };
 
-const memory = (key: string) => {
+export const memory = (key: string) => {
   let set = new Set<string>(); try { set = new Set(JSON.parse(localStorage.getItem(key) ?? '[]')); } catch { /* private window */ }
-  return { has: (x: string) => set.has(x), add(x: string) { if (set.has(x)) return; set.add(x); try { localStorage.setItem(key, JSON.stringify([...set])); } catch { /* private window */ } } };
+  return { has: (x: string) => set.has(x), get size() { return set.size; }, add(x: string) { if (set.has(x)) return; set.add(x); try { localStorage.setItem(key, JSON.stringify([...set])); } catch { /* private window */ } } };
 };
 /** What this visitor has already seen, kept in their own browser. */
 export const seen = memory('seen-worlds'), readPosts = memory('read-posts');

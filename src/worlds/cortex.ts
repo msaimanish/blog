@@ -4,10 +4,17 @@ import { G, damp, reduced, smooth, tau } from '../engine/shared';
 import { World } from '../engine/world';
 import { Brain } from '../objects/brain';
 import { Name, halo } from '../objects/lettering';
-import { Frozen, Lake, bake, cold, crystals, lights, ridges, snow } from '../objects/frost';
+import { Frozen, Lake, bake, cold, crystals, lake as ice, lights, ridges, snow } from '../objects/frost';
+import { Meteors } from '../objects/meteor';
+import { village } from '../objects/village';
 import { beads, sky } from '../objects/scenery';
 import { projects } from '../content/portfolio';
 import { MAP, ORDER } from './map';
+
+/** The stands of crystals around the brain: x, z, spread, height, how many. */
+const STANDS: [number, number, number, number, number][] = [[-3.6, -3.4, 1.5, 2.5, 9], [3.9, -3.8, 1.6, 2.9, 10], [.4, -5.6, 1.9, 2.2, 10], [-6.4, -8, 1.7, 2.4, 7], [7.6, -9, 1.9, 3, 8], [-1.2, -1.2, .8, 1.1, 6], [1.9, -.9, .9, 1.3, 6]];
+/** Left to right, so running the pointer along them climbs a scale. */
+const SCALE = STANDS.map((s, i) => [s[0], i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
 export class Cortex extends World {
   first = true; eager = 3.4; // one swipe, or one notch of a wheel, is enough
@@ -22,7 +29,10 @@ export class Cortex extends World {
   private angle = 0; private speed = 0; private extra = 0; private held = 0; private waiting = false; private R = 5.5; private tilt = .46;
   private lantern = halo('#7a5cff', 9, .3); private flare = halo('#ff2238', 11, 0);
   /** Everything that stands on the frozen lake. */
-  private ground = new Group(); private lake = new Lake(); private crown: Group; private flakes: Object3D; private frozen: Frozen[] = [];
+  private ground = new Group(); private lake = new Lake(); private crown: Group; private flakes: Object3D; frozen: Frozen[] = [];
+  /** Not a finished project yet, so it stays out on the far ice. */
+  unfinished: Frozen; private stands: Mesh[] = []; private sung = new Set<number>(); private meteors = new Meteors(); private dance = 0; private rolled = -1;
+  onSing?: (note: number, loud: boolean) => void; onKnock?: (force: number) => void; onFind?: (id: string) => void;
   onOpen?: (slug: string) => void; onNear?: (name: string | null) => void;
   private hit = new Mesh(new SphereGeometry(1, 20, 14), new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   private born = -1; private near = 0; private feel = new Vector3(0, 0, 9);
@@ -36,12 +46,20 @@ export class Cortex extends World {
     this.brain.scale.setScalar(2.2);
     this.lantern.position.set(0, .2, -3); this.flare.position.set(0, .1, -2.6); this.stage.add(this.brain, this.lantern, this.flare);
     this.crown = new Group();
-    this.crown.add(crystals([[-3.6, -3.4, 1.5, 2.5, 9], [3.9, -3.8, 1.6, 2.9, 10], [.4, -5.6, 1.9, 2.2, 10], [-6.4, -8, 1.7, 2.4, 7], [7.6, -9, 1.9, 3, 8], [-1.2, -1.2, .8, 1.1, 6], [1.9, -.9, .9, 1.3, 6]]));
+    this.crown.add(crystals(STANDS));
     this.frozen = ([['nexcord', 1.02], ['invoice-reviewer', .95], ['ghostnet', .9]] as const).map(([slug, size], i) => {
       const name = projects.find(p => p.artwork === slug)!.name;
       return new Frozen(slug, name, slug, size, i + 2, { enter: () => this.onNear?.(name), leave: () => this.onNear?.(null), open: () => this.onOpen?.(slug) });
     });
-    this.ground.add(ridges(), lights(), this.lake, this.crown, crystals([[15, -20, 3, 4.4, 9], [4, -31, 3.4, 3.6, 8]], 21), ...this.frozen);
+    this.unfinished = new Frozen('echoes', 'ECHOES', 'echoes', .8, 6, { enter: () => this.onSing?.(1, false), leave() {}, open: () => this.onFind?.('echoes') }, village());
+    // Each stand of crystals sounds its own note: run the pointer along them, or tap one.
+    this.stands = STANDS.map(([x, z, spread, tall], i) => {
+      const m = new Mesh(new SphereGeometry(1, 10, 8), new MeshBasicMaterial({ colorWrite: false, depthWrite: false })), note = SCALE.indexOf(i);
+      m.position.set(x, tall * .42, z); m.scale.set(spread * .62, tall * .46, spread * .5); m.renderOrder = -1; this.crown.add(m);
+      m.userData.touch = { label: 'Crystals', ready: () => this.born >= 0, enter: () => this.sing(note, false), tap: () => this.sing(note, true) };
+      return m;
+    });
+    this.ground.add(this.unfinished, this.meteors, ridges(), lights(), this.lake, this.crown, crystals([[15, -20, 3, 4.4, 9], [4, -31, 3.4, 3.6, 8]], 21), ...this.frozen);
     this.scene.add(this.stage, this.ground, beads(low ? 26 : 40, [40, 16, 14], [0, 3, -8]), this.flakes = snow(low ? 260 : 620, [44, 20, 34], [0, 3, -6]));
     const key = new DirectionalLight('#fff3e6', 1.2); key.position.set(-5, 4, 8);
     const rim = new DirectionalLight('#7b5cff', 1.1); rim.position.set(6, -2, -4);
@@ -60,7 +78,7 @@ export class Cortex extends World {
   async load() {
     this.lettering = await Name.make(i => this.onLetter?.(i));
     this.scene.add(this.lettering);
-    this.touch = [this.hit, ...this.lettering.touch, ...this.frozen.map(f => f.hit)];
+    this.touch = [this.hit, ...this.lettering.touch, ...this.frozen.map(f => f.hit), this.unfinished.hit, ...this.stands];
   }
   onLayout = (cam: PerspectiveCamera, tall: boolean) => {
     const H = Math.tan(cam.fov * Math.PI / 360) * 15, W = H * cam.aspect;
@@ -79,7 +97,14 @@ export class Cortex extends World {
     cold.uHeart.value.set(x, this.ground.position.y, this.crown.position.z - 1.5);
     // Three blocks: spread over the lake on wide screens, in a row under the buttons on tall ones.
     const spots = tall ? [[-.6, 3.5, .41], [0, 3.6, .41], [.6, 3.5, .41]] : [[-.17, -4.6, 1], [.66, 2.5, .7], [.01, -18, 1]];
-    this.frozen.forEach((f, i) => { const [nx, z, k] = spots[i]; f.scale.setScalar(k); f.visible = !tall || innerHeight > 760; f.position.x = nx * W * (15 - z) / 15; f.position.z = z; });
+    this.frozen.forEach((f, i) => { const [nx, z, k] = spots[i]; f.scale.setScalar(k); f.visible = !tall || innerHeight > 760; f.home.set(nx * W * (15 - z) / 15, 0, z); f.position.x = f.home.x; f.position.z = z; f.vx.v = f.vz.v = 0; f.idle = 99; });
+    const u = this.unfinished; u.visible = !tall && cam.aspect > 1.3; u.home.set(W * .86 * 27 / 15, 0, -12); u.position.x = u.home.x; u.position.z = -12; u.idle = 99;
+    Object.assign(ice, { focal: innerHeight / 2 / (H / 15), below: -this.ground.position.y - .9, half: W, near: tall ? 3.6 : 3.4, far: tall ? -4 : -19 });
+    // The crystals stand in the way, but never on top of a block's own place.
+    ice.rocks = tall ? [] : STANDS.map(([sx, sz, spread], i) => {
+      const x0 = x + sx, z0 = this.crown.position.z + sz, room = Math.min(...[...this.frozen, u].map(f => Math.hypot(f.home.x - x0, f.home.z - z0) - f.wide - .05));
+      return { x: x0, z: z0, r: Math.max(0, Math.min(spread * .55, room)), hit: (force: number) => { this.sing(SCALE.indexOf(i), force > 2); this.onKnock?.(force); } };
+    });
     if (this.lettering) {
       const w = name, s = w / this.lettering.width;
       this.lettering.scale.setScalar(s); this.lettering.hello.position.x = tall ? .02 : .02 - .022 * this.lettering.width;
@@ -93,6 +118,14 @@ export class Cortex extends World {
   private leading = -1; onLead?: (p: Portal) => void;
   lead() { if (this.leading < 0) this.leading = G.uTime.value; }
   exit() { this.leading = this.faced = -1; }
+  /** All seven stands, one after another, and the sky answers. */
+  private sing(note: number, loud: boolean) {
+    this.onSing?.(note, loud); this.sung.add(note);
+    if (this.sung.size === STANDS.length) { this.sung.clear(); this.celebrate(); this.onFind?.('lights'); }
+  }
+  celebrate() { this.dance = 1; if (!reduced.matches) for (let i = 0; i < 5; i++) this.meteors.fall(-20 + i * 14 + Math.random() * 8, 24 + Math.random() * 12, .5 + i * .45); }
+  /** A tap on the open sky: a star falls from there. */
+  wish(o: Vector3, d: Vector3) { if (d.y < .1 || reduced.matches) return false; const t = (-70 - o.z) / d.z; this.meteors.fall(o.x + d.x * t, o.y + d.y * t - this.ground.position.y, 0); return true; }
   turn(by: number) { this.extra += by * tau / 6; }
   /** Dragged: the portal under the finger keeps up with it, whichever side of the ring it is on. The hand's small jumps are evened out. */
   private pull = 0; private rate = .005; private middle = 0;
@@ -118,7 +151,15 @@ export class Cortex extends World {
     cold.uShock.value = this.brain.material.uniforms.uShock.value; cold.uEnergy.value = this.brain.energy;
     cold.uGrow.value = reduced.matches ? 1 : this.born < 0 ? (this.waiting ? smooth(time - this.since, .4, 2.6) : 1) : Math.max(this.waiting ? 1 : 0, smooth(age, .3, 3.2));
     this.lake.tick(dt, active);
-    for (const f of this.frozen) f.tick(time, dt, 0);
+    // A shock to the brain runs out over the ice and nudges each block as it passes.
+    const shock = cold.uShock.value, front = (time - shock) * 8, all = [...this.frozen, this.unfinished], before = this.rolled; this.rolled = front;
+    if (front > 0 && front < 30) for (const f of all) {
+      const dx = f.position.x - cold.uHeart.value.x, dz = f.position.z - cold.uHeart.value.z, d = Math.hypot(dx, dz) || 1;
+      if (d <= front && (d > before || before > front)) f.shove(dx / d * 2.6 * f.scale.x, dz / d * 2 * f.scale.x);
+    }
+    for (const f of all) if (f.visible) f.tick(time, dt, 0);
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (all[i].visible && all[j].visible) { const force = all[i].meet(all[j]); if (force > .5) this.onKnock?.(force); }
+    this.meteors.tick(dt); this.dance = Math.max(0, this.dance - dt / 7); cold.uDance.value = smooth(this.dance, 0, .5);
     // It slows to a stop under the pointer, so a portal can be read and clicked, and coasts on after a drag.
     this.held -= dt;
     const still = reduced.matches || this.exits.some(p => p.hoverGoal > 0) || this.held > 0;

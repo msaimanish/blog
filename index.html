@@ -61,6 +61,7 @@
 <body data-state="loading">
   <noscript class="out"><p class="leave-plain"><a href="/classic/">Open the classic site</a></p></noscript>
   <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="gauges" aria-hidden="true"></div>
   <div id="labels"></div>
 
   <header class="top">
@@ -81,8 +82,9 @@
   </main>
 
   <ol class="rail" id="rail" aria-label="Stops in this world"></ol>
-  <p class="local" id="local">Hyderabad, India <time data-clock></time></p>
+  <p class="local" id="local"><button data-city title="Another city I’ve studied in">Hyderabad, India <time data-clock></time></button></p>
   <p class="hint" id="hint"></p>
+  <p class="aside" id="aside" role="status"></p>
   <button class="sound" id="sound" aria-pressed="false" aria-label="Sound"><canvas width="96" height="44" aria-hidden="true"></canvas><span>Sound off</span></button>
 
   <div class="gate" id="gate">

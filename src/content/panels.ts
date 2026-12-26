@@ -50,6 +50,6 @@ export const note = (i: number) => { const p = posts[i]; return `<p class="kind"
 
 export const contact = `<h2>Have something <em>in mind?</em></h2><p>I'm always happy to talk about machine learning, agentic systems, open-source projects, or an idea you can't stop thinking about.</p>
   <div class="links"><a class="button" href="mailto:${email}">Send me an email${out}</a><button class="plain" data-copy="${email}">Copy email</button></div>
-  <p class="place"><span>Hyderabad, India <time data-clock></time></span><span><i class="dot"></i>Usually building something</span></p>`;
+  <p class="place"><button data-city title="Another city I’ve studied in">Hyderabad, India <time data-clock></time></button><span><i class="dot"></i>Usually building something</span></p>`;
 export const online = `<h2>Find me <em>online.</em></h2><p>Projects, notes, and occasional updates.</p><ul class="social">${socialLinks.map(s => `<li>${link(s.href, s.label)}</li>`).join('')}</ul>`;
 export { projects, socialLinks, posts };

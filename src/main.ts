@@ -10,6 +10,8 @@ import type { World } from './engine/world';
 import { address, route } from './content/address';
 import { $, UI } from './ui/ui';
 import { Finder } from './ui/finder';
+import { Gauges } from './ui/gauges';
+import { finds } from './content/finds';
 import { MAP, type Place } from './worlds/map';
 import { Cortex } from './worlds/cortex';
 import { Threshold } from './worlds/threshold';
@@ -21,6 +23,7 @@ const taste = { get() { try { return localStorage.getItem('sound'); } catch { re
 /** Someone who followed a link to a page, or has been here before, goes straight in. The head of index.html decides, before anything is drawn. */
 const direct = 'direct' in document.documentElement.dataset;
 
+let gauges: Gauges | undefined;
 let engine: Engine | null = null, cortex: Cortex | undefined, ui: UI;
 let paused = false, begun = false, moved = 0, returning = false;
 /** Asked for in mid-flight: goes there as soon as it can. */
@@ -67,14 +70,34 @@ function want(place: Place, stop: string | number, back = false) {
   if (!begun) { walk(false); return; }
   if (stranded) { history.replaceState(null, '', address(place)); location.reload(); return; } // its files could not be fetched: a fresh start can
   wanted = { place, stop, back }; ui.hint(`Opening ${MAP[place].title}`, 60); }
+/** When each letter of the name was last touched. */
+const letters = new Map<number, number>();
+/** Pass on something found. The last one of all sets the sky dancing the next time Home is in view. */
+let party = false;
+function tell(id: string) {
+  const beads = engine?.worlds.get('about') as { beads?: number } | undefined;
+  if (ui.aside(id, { beads: (beads?.beads ?? 0).toLocaleString('en') })) party = true;
+  if (party && engine?.world === cortex) { party = false; cortex!.celebrate(); }
+}
+/** The object at this stop has something to add the second time it is tapped. */
+let tapped = { at: '', times: 0 };
+function again() {
+  const e = engine; if (!e || e.flight) return; const at = `${e.world.name}/${e.world.stops[e.index].id}`;
+  tapped = { at, times: tapped.at === at ? tapped.times + 1 : 1 };
+  if (tapped.times % 2 === 0) { const f = finds.find(x => x.at === at); if (f) tell(f.id); }
+}
 const makers: Record<Place, (low: boolean) => Promise<World>> = {
   async cortex(low) {
     cortex = new Cortex(low); await cortex.load();
     cortex.onShock = () => player.do(s => s.shock());
     // Break the ice, then follow the project to its place in Work.
     cortex.onOpen = slug => { player.do(s => s.shock()); setTimeout(() => { const e = engine; if (e && e.world === cortex && !e.flight && !paused) go('work', slug); }, 800); };
-    cortex.onNear = name => { if (name) { ui.hint(`${touch ? 'Tap' : 'Click'} to open ${name}`, 60); player.do(s => s.touch(name.length)); } else ui.unhint(); };
-    cortex.onLetter = i => player.do(s => s.touch(i + 2));
+    cortex.onNear = name => { if (name) { ui.hint(touch ? `Tap to open ${name}` : `Click to open ${name}${cortex!.frozen.some(f => f.slid) ? '' : ', or slide it over the ice'}`, 60); player.do(s => s.touch(name.length)); } else ui.unhint(); };
+    cortex.onLetter = i => { player.do(s => s.touch(i + 2)); letters.set(i, G.uTime.value); if (letters.size === 6 && [...letters.values()].every(t => G.uTime.value - t < 9)) { letters.clear(); cortex!.lettering!.wave(); tell('name'); } };
+    cortex.onSing = (note, loud) => player.do(s => loud ? s.tap(note) : s.touch(note));
+    cortex.onKnock = force => player.do(s => s.touch(Math.round(9 - Math.min(force, 8))));
+    cortex.onFind = id => tell(id);
+    gauges = new Gauges(cortex);
     cortex.onLead = p => engine!.travel(p.to, 0, p);
     return cortex;
   },
@@ -84,7 +107,7 @@ const makers: Record<Place, (low: boolean) => Promise<World>> = {
 async function prepare(name: Place, urgent: boolean, first?: (w: World) => void) {
   const e = engine!, w = await makers[name](e.low);
   // Every object has its own note.
-  if (name !== 'cortex') (w as { onPick?: (i: number) => void }).onPick = k => player.do(s => k >= 20 ? s.tap(k) : s.touch(k * 3));
+  if (name !== 'cortex') (w as { onPick?: (i: number) => void }).onPick = k => { player.do(s => k >= 20 ? s.tap(k) : s.touch(k * 3)); if (k >= 20) again(); };
   for (const p of w.exits) p.face.userData.touch = { label: MAP[p.to as Place].title, enter: () => { p.hoverGoal = 1; player.do(s => s.touch(p.to.length)); }, leave: () => { p.hoverGoal = 0; }, tap: () => e.travel(p.to, 0, p) };
   first?.(w); await e.add(w, true, !urgent);
   return w;
@@ -112,7 +135,7 @@ async function boot() {
     },
     leave(from, _to, seconds) { next = null; if (from.name === 'threshold') enter(); ui.unhint(); player.do(s => s.depart(seconds)); },
     cross(to) {
-      player.arrange(to.name as Place); player.do(s => s.land()); ui.world(to);
+      player.arrange(to.name as Place); player.do(s => s.land()); ui.world(to); if (party && to === cortex) { party = false; setTimeout(() => cortex!.celebrate(), 900); }
       if (!returning) { history.pushState(null, '', address(to.name as Place)); if (next?.back) next = null; } // Back was pressed too early to matter
       returning = false;
     },
@@ -122,7 +145,7 @@ async function boot() {
     },
     frame: decorate,
     want: (name, at) => want(name as Place, at),
-    poke() { player.do(s => s.touch(moved * 5 + Math.floor(G.uTime.value) % 7)); },
+    poke() { if (engine!.world === cortex) cortex!.wish(G.uTapO.value, G.uTapD.value); player.do(s => s.touch(moved * 5 + Math.floor(G.uTime.value) % 7)); },
     audio: () => player.read(G.uTime.value),
   });
 
@@ -207,6 +230,7 @@ function decorate() {
   if (cortex && w === cortex) {
     v.copy(cortex.anchor).project(cam); ui.hero.style.maxWidth = `${Math.round(W - (v.x * .5 + .5) * W - 22)}px`; ui.hero.style.transform = `translate(${((v.x * .5 + .5) * W).toFixed(1)}px, ${((.5 - v.y * .5) * H).toFixed(1)}px)`;
   }
+  gauges?.tick(cam, G.uTime.value, w === cortex && !e.flight);
   meter();
 }
 
@@ -272,5 +296,7 @@ boot().catch(err => {
 document.addEventListener('click', e => { const a = (e.target as Element).closest<HTMLAnchorElement>('[data-classic]'); if (!a) return; a.href = window.classic.where(); try { sessionStorage.removeItem('no3d'); } catch { /* private window */ } });
 
 declare global { interface Window { playground: unknown; classic: { where(): string; go(why: 'none' | 'slow'): void } } }
+// For whoever opens the console: they are the kind of visitor who will want the source.
+console.info('%cHello. Everything here is readable at https://github.com/msaimanish/blog', 'font: 600 14px system-ui; color: #9160ff');
 window.playground = { get engine() { return engine; }, player, get moved() { return moved; }, reduced: () => reduced.matches } as { engine: Engine | null; player: Player };
 export type { Portal };

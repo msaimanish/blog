@@ -1,6 +1,6 @@
 import {
-  AdditiveBlending, BufferAttribute, CanvasTexture, Color, CurvePath, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, Matrix4, Mesh,
-  MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, TextureLoader, TubeGeometry, Vector3, CatmullRomCurve3, SRGBColorSpace,
+  AdditiveBlending, BoxGeometry, BufferAttribute, CanvasTexture, Color, CurvePath, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, Matrix4, Mesh,
+  MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, TextureLoader, TubeGeometry, Vector3, CatmullRomCurve3, SRGBColorSpace,
 } from 'three';
 import { font } from './word';
 import { G, damp, generator } from '../engine/shared';
@@ -34,6 +34,8 @@ export class Name extends Group {
       x += box.max.x - box.min.x + .035;
       const letter = { mesh, y: 0, v: 0, h: 0, goal: 0 };
       mesh.userData.touch = { enter: () => { letter.goal = 1; letter.v += 1.4; }, leave: () => { letter.goal = 0; }, tap: () => { letter.v += 3; onTap(i); } };
+      // The holes in the letters count as letter too.
+      const pad = new Mesh(new BoxGeometry(box.max.x - box.min.x, box.max.y - box.min.y, .1), new MeshBasicMaterial({ colorWrite: false, depthWrite: false })); box.getCenter(pad.position); pad.renderOrder = -1; mesh.add(pad);
       name.letters.push(letter); name.touch.push(mesh as unknown as Touchable); name.add(mesh);
     });
     name.width = x;
@@ -54,6 +56,9 @@ export class Name extends Group {
     return name;
   }
   hello!: Group; swash!: Mesh;
+  /** The letters jump one after another, and the line under them is drawn again. */
+  wave() { this.letters.forEach((l, i) => setTimeout(() => { l.v += 7; }, i * 70)); this.again = -1; }
+  private again = 9;
   born = -1;
   tick(time: number, dt: number) {
     if (this.born < 0) this.born = time;
@@ -67,7 +72,8 @@ export class Name extends Group {
       l.mesh.rotation.set(.12 * l.h + .015 * Math.sin(time * .8 + i), -.24 * l.h + .03 * Math.sin(time * .6 + i * .5), 0);
     });
     const draw = (m: Mesh, t: number) => { const n = m.geometry.index!.count; m.geometry.setDrawRange(0, Math.floor(n * Math.min(1, Math.max(0, t)) / 60) * 60); };
-    draw(this.swash, (age - 1.15) / .7);
+    if (this.again < 1) this.again = Math.min(1, this.again < 0 ? 0 : this.again + dt / .9);
+    draw(this.swash, Math.min((age - 1.15) / .7, this.again < 0 ? 0 : this.again));
     this.hello.children.forEach(m => draw(m as Mesh, (age - (m.userData.delay as number) * .6) / .35));
   }
 }

@@ -19,6 +19,8 @@ export class About extends World {
   private lines: ReturnType<typeof contours>[] = [];
   private portrait = relief('/portrait.jpg', 4.4, 78);
   onPick?: (i: number) => void;
+  /** How many beads the portrait is made of. */
+  get beads() { return this.portrait.mesh.count; }
   constructor() {
     super();
     this.haze('#45203f', 30, 110);

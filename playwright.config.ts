@@ -7,6 +7,6 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:5198', channel: 'chrome', launchOptions: { args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'] } },
   projects: [
     { name: 'desktop', testIgnore: /phone/, use: { viewport: { width: 1280, height: 720 } } },
-    { name: 'phone', testMatch: /phone/, use: { ...devices['Pixel 7'], channel: 'chrome' } },
+    { name: 'phone', testMatch: /phone|play/, use: { ...devices['Pixel 7'], channel: 'chrome' } },
   ],
 });
