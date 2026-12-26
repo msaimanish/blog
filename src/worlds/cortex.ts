@@ -82,11 +82,11 @@ export class Cortex extends World {
     this.frozen.forEach((f, i) => { const [nx, z, k] = spots[i]; f.scale.setScalar(k); f.visible = !tall || innerHeight > 760; f.position.x = nx * W * (15 - z) / 15; f.position.z = z; });
     if (this.lettering) {
       const w = name, s = w / this.lettering.width;
-      this.lettering.scale.setScalar(s);
-      this.lettering.position.set(tall ? -w * .5 : -W * 14 / 15 * (1 - 2 * Math.min(56, Math.max(18, innerWidth * .04)) / innerWidth), base, 1);
+      this.lettering.scale.setScalar(s); this.lettering.hello.position.x = tall ? .02 : .02 - .022 * this.lettering.width;
+      this.lettering.position.set(tall ? -w * .5 : -W * 14 / 15 * (1 - 2 * Math.min(56, Math.max(18, innerWidth * .04)) / innerWidth) + w * .022, base, 1);
       // Where the greeting falls on screen, so the lights can dim behind it.
       const c = this.lettering.position; cold.uQuiet.value.set(((c.x + w * .16) / 14 * 15 / W) * .5 + .5, ((c.y + s * 1.02) / 14 * 15 / H) * .5 + .5, tall ? .001 : .13);
-      this.anchor.set(this.lettering.position.x + .03 * s, this.lettering.position.y - s * .5, 1.1);
+      this.anchor.set(this.lettering.position.x + (tall ? .03 * s : -.022 * w + .03 * s), this.lettering.position.y - s * .5, 1.1);
     }
   };
   /** Scrolling on always leads to the first portal, Work, straight to wherever it is on the ring. */

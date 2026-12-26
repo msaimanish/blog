@@ -9,16 +9,19 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "playwright test",
-    "windows": "node tools/windows.mjs"
+    "windows": "node tools/windows.mjs",
+    "build:classic": "node tools/classic.mjs",
+    "build:all": "npm run build && npm run build:classic",
+    "chat": "node tools/chat.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/onest": "^6.0.0",
-    "@fontsource-variable/unbounded": "^6.0.0",
-    "@fontsource/dm-mono": "^5.3.1",
+    "@fontsource-variable/google-sans": "^6.0.0",
+    "@fontsource-variable/google-sans-code": "^6.0.0",
     "marked": "^18.4.4",
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@fontsource-variable/google-sans-flex": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",

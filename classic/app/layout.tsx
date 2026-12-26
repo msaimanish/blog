@@ -8,6 +8,7 @@ import NavSlider from '@/components/NavSlider';
 import EffectsCanvas from '@/components/EffectsCanvas';
 import ChatBubble from '@/components/ChatBubble';
 import ThemeToggle from '@/components/ThemeToggle';
+import To3D from '@/components/To3D';
 
 const SITE_URL = 'https://www.msaimanish.tech';
 
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </div>
         <main className="site-shell">{children}</main>
         <ChatBubble />
+        {process.env.NEXT_PUBLIC_BASE && <To3D />}
       </body>
     </html>
   );

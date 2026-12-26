@@ -1,6 +1,5 @@
-import '@fontsource-variable/onest';
-import '@fontsource-variable/unbounded';
-import '@fontsource/dm-mono/400.css';
+import '@fontsource-variable/google-sans';
+import '@fontsource-variable/google-sans-code';
 import './style.css';
 import { Vector3 } from 'three';
 import { Player } from './audio/player';
@@ -152,7 +151,7 @@ async function boot() {
   $('#scene').addEventListener('webglcontextlost', ev => {
     ev.preventDefault(); e.halt();
     const again = () => { let last = 0; try { last = Number(sessionStorage.getItem('lost')); sessionStorage.setItem('lost', String(Date.now())); } catch { /* private window */ }
-      if (Date.now() - last > 20_000) location.reload(); else { body.dataset.state = 'text'; ui.plain(true); $('[data-text]').hidden = true; } };
+      if (Date.now() - last > 20_000) location.reload(); else window.classic.go('slow'); };
     if (document.hidden) document.addEventListener('visibilitychange', again, { once: true }); else again();
   });
   e.start('threshold');
@@ -254,13 +253,16 @@ addEventListener('popstate', () => {
 
 boot().catch(err => {
   console.error(err);
-  const drew = !!engine?.world; engine?.halt(); engine = null; body.dataset.state = 'loading';
+  const drew = !!engine?.world; engine?.halt(); engine = null;
+  if (!drew) { window.classic.go('none'); return; }
+  body.dataset.state = 'loading';
   const box = $('#trouble'); box.hidden = false;
-  box.innerHTML = drew ? 'The 3D version didn’t finish loading. <button id="again">Try again</button> or <button id="fallback">read the text view</button>.' : 'This browser can’t draw the 3D version. <button id="fallback">Read the text view</button> instead.';
-  if (drew) $('#again').onclick = () => location.reload();
-  $('#fallback').onclick = () => { body.dataset.state = 'text'; ui.plain(true); $('[data-text]').hidden = true; };
+  box.innerHTML = 'The 3D version didn’t finish loading. <button id="again">Try again</button> or <a href="/classic/" data-classic>open the classic site</a>.';
+  $('#again').onclick = () => location.reload();
 });
+// The classic site opens at the page being looked at, and its own way back leads here.
+document.addEventListener('click', e => { const a = (e.target as Element).closest<HTMLAnchorElement>('[data-classic]'); if (!a) return; a.href = window.classic.where(); try { sessionStorage.removeItem('no3d'); } catch { /* private window */ } });
 
-declare global { interface Window { playground: unknown } }
+declare global { interface Window { playground: unknown; classic: { where(): string; go(why: 'none' | 'slow'): void } } }
 window.playground = { get engine() { return engine; }, player, get moved() { return moved; }, reduced: () => reduced.matches } as { engine: Engine | null; player: Player };
 export type { Portal };

@@ -17,8 +17,37 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/icon.png" />
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2" />
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/fonts/display.woff2" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/google-sans/files/google-sans-latin-wght-normal.woff2" />
+  <script>
+    // The classic site, without 3D, is at /classic. Anyone whose browser can't show this one is taken there, to the same page. Kept plain and first, so it works even where nothing else on this page does.
+    (function () {
+      var bot = /bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent), kept = '', seconds = 0;
+      try { kept = sessionStorage.getItem('no3d') || ''; } catch (e) {}
+      function where() {
+        var h = location.hash.split('/'), p = location.pathname.split('/'), place = h[1] || (p[1] === 'blog' ? 'notes' : p[1]), post = h[1] ? h[2] : p[2];
+        if (place === 'notes') return '/classic/blog/' + (post && post.indexOf('-') > 0 ? post + '/' : '');
+        if (place === 'contact') return '/classic/contact/';
+        var part = { work: 'projects', about: 'about', toolkit: 'toolkit', milestones: 'milestones' }[place];
+        return '/classic/' + (part ? '#' + part : '');
+      }
+      function go(why) { if (bot) return; try { sessionStorage.setItem('no3d', why); } catch (e) {} location.replace(where()); }
+      window.classic = { where: where, go: go };
+      var gl = null, slow = false, c = document.createElement('canvas');
+      try { gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!gl) { slow = true; gl = c.getContext('webgl2'); } } catch (e) {}
+      if (!gl || !('noModule' in document.createElement('script'))) return go('none');
+      var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+      // Drawn by the processor alone it would crawl. Whoever asks for 3D all the same gets it.
+      if (kept === 'asked') return;
+      if (slow) return go('slow');
+      // Its files didn't arrive, or it is still not there after twenty seconds of looking at it.
+      addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') go('slow'); }, true);
+      var watch = setInterval(function () {
+        if (document.body && document.body.getAttribute('data-state') !== 'loading') return clearInterval(watch);
+        if (!document.hidden && ++seconds >= 20) { clearInterval(watch); go('slow'); }
+      }, 1000);
+    })();
+  </script>
 </head>
 <body data-state="loading">
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -27,6 +56,7 @@
   <header class="top">
     <button class="where" id="where" data-find title="All pages"><b>Home</b><span></span></button>
     <button class="text-toggle" data-text>Text view</button>
+    <a class="skip glass" href="/classic/" data-classic aria-label="Skip 3D: open the classic site" title="Open the classic site, without 3D"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M3.500 9h17M7.500 13h9M7.500 16h5.500"/></svg><span>Skip 3D</span></a>
     <button class="find glass" data-find aria-label="Search" title="Search ( / )"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lens" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b793ff"/><stop offset="1" stop-color="#4fe6c8"/></linearGradient></defs><g class="ring"><ellipse cx="10.4" cy="10.4" rx="7.2" ry="6.3"/><ellipse cx="10.4" cy="10.4" rx="6.3" ry="7.2"/></g><path d="M16 16l4.6 4.6"/></svg><span>Search</span></button>
     <a class="resume glass" href="https://drive.google.com/file/d/1NwHeAfLlHy0C4XLX3pwSqAOSp6fMOiTP/view" target="_blank" rel="noopener noreferrer" aria-label="View resume on Google Drive (opens in a new tab)" title="View resume on Google Drive (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="sheet"><path d="M7 3.5h7l4 4v11.5a1.5 1.5 0 0 1-1.5 1.5h-9.500a1.500 1.500 0 0 1-1.500-1.500v-14a1.500 1.500 0 0 1 1.500-1.500z"/><path d="M14 3.500v4h4"/><path class="lines" d="M9 12h6M9 15.500h4"/></g></svg><span>Resume</span></a>
   </header>
@@ -49,6 +79,7 @@
     <div>
       <p class="line"><b style="--c:#cfb8ff;--i:0">Step</b> <b style="--c:#68f4dd;--i:1">inside.</b></p>
       <div class="choices"><button class="button" id="enter">With sound</button><button class="plain" id="quiet">Without sound</button></div>
+      <p class="leave"><a href="/classic/" data-classic title="Open the classic site, without 3D">Skip 3D</a></p>
       <p class="wait" role="status"></p>
       <p class="trouble" id="trouble" hidden></p>
     </div>
@@ -62,7 +93,7 @@
     <div class="found"></div></div>
   </dialog>
   <div class="text" id="text" data-scroll hidden></div>
-  <noscript><p>This site needs JavaScript. The posts can be read without it, at <a href="/blog">/blog</a>.</p></noscript>
+  <noscript><p>The 3D site needs JavaScript. <a href="/classic/">The classic site</a> doesn’t.</p></noscript>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

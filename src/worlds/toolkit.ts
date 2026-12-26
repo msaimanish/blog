@@ -1,6 +1,6 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, IcosahedronGeometry, LineSegments, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, Vector3, type PerspectiveCamera } from 'three';
 import { Portal } from '../engine/portal';
-import { G, damp, smooth, tau } from '../engine/shared';
+import { G, damp, reduced, smooth, tau } from '../engine/shared';
 import { World } from '../engine/world';
 import { halo, label } from '../objects/lettering';
 import { beads, sky, wave } from '../objects/scenery';
@@ -68,12 +68,20 @@ export class Toolkit extends World {
     });
     this.leave(new Vector3(2, 0, -72), new Portal('milestones', 2.3, MAP.milestones.a, MAP.milestones.b), new Portal('cortex', 1.5, MAP.cortex.a, MAP.cortex.b));
   }
+  /** Seen through its window, everything waits close behind the glass, so there is something to see from any side. It spreads to its places once you are in. */
+  private gather = 1; private huddle?: Vector3[];
+  private together() {
+    const q = this.entry.quaternion, at = (x: number, y: number, z: number) => new Vector3(x, y, -z).applyQuaternion(q).add(this.entry.position);
+    return this.huddle ??= [at(0, 0, 7), at(3.4, 1.7, 11), at(-3.4, -1.5, 11)];
+  }
   light(name: string | null) { for (const c of this.clusters) for (const n of c.nodes) n.goal = n.name === name ? 1 : 0; }
   protected update(t: number, dt: number, _cam: PerspectiveCamera, active: boolean) {
+    this.gather = reduced.matches ? (active ? 0 : 1) : damp(this.gather, active ? 0 : 1, active ? 2.8 : 6, dt); const near0 = this.together();
     this.clusters.forEach((c, k) => {
+      c.group.position.lerpVectors(this.stops[k + 1].focus, near0[k], this.gather);
       // Together at the start, then one at a time, named only up close.
       const far = 1 - smooth(active ? this.progress : 0, .25, .75), here = Math.max(k ? far : this.progress < 1 || !active ? 1 : 0, this.here(k + 1, active)), near = active ? this.here(k + 1, true) : 0;
-      c.group.visible = here > .01; c.group.scale.setScalar(Math.max(.001, here));
+      c.group.visible = here > .01; c.group.scale.setScalar(Math.max(.001, here * (1 - .4 * this.gather)));
       c.speed = damp(c.speed, .1, 1.5, dt); c.spin += c.speed * dt;
       c.group.rotation.y = c.spin; c.tipGoal = damp(c.tipGoal, 0, .8, dt); c.tip = damp(c.tip, c.tipGoal, 6, dt); c.group.rotation.x = c.tip + .06 * Math.sin(t * .3 + k);
       c.since += dt; c.glow = damp(c.glow, c.goal, 7, dt);

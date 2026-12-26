@@ -28,6 +28,10 @@ function isExternal(href?: string) {
   }
 }
 
+/** Links to this site stay on this site, wherever it is served from. */
+const BASE = process.env.NEXT_PUBLIC_BASE ?? '';
+const local = (href?: string) => BASE && href ? href.replace(/^https:\/\/(www\.)?msaimanish\.tech(?=\/|$)/, '').replace(/^\/(?!\/)|^$/, `${BASE}/`) : href;
+
 const starters = [
   { question: questions.projects, Icon: Boxes },
   { question: questions.latest, Icon: Zap },
@@ -93,7 +97,7 @@ const Reply = memo(function Reply({ text }: { text: string }) {
           skipHtml
           components={{
             a: ({ href, children }) => (
-              <a href={href} target={isExternal(href) ? '_blank' : undefined} rel="noreferrer">{children}</a>
+              <a href={local(href)} target={isExternal(href) ? '_blank' : undefined} rel="noreferrer">{children}</a>
             ),
             img: () => null,
           }}

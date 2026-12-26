@@ -1,14 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "npm ci",
-  "buildCommand": "npm run build",
+  "installCommand": "npm ci && npm ci --prefix classic",
+  "buildCommand": "npm run build:all",
   "outputDirectory": "dist",
   "redirects": [
     { "source": "/cv_manish.pdf", "destination": "https://drive.google.com/file/d/1NwHeAfLlHy0C4XLX3pwSqAOSp6fMOiTP/view", "permanent": false },
     { "source": "/opengraph-image", "destination": "/og.jpg", "permanent": true }
   ],
   "headers": [
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/classic/_next/static/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/classic/opengraph-image", "headers": [{ "key": "Content-Type", "value": "image/png" }] }
   ]
 }

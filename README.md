@@ -27,4 +27,4 @@ Pushing to `main` publishes the site through Vercel, which reads `vercel.json`.
 
 Contact's sky follows the time in Hyderabad. Add `?hour=21` before the `#` to preview another hour.
 
-**The previous site** still runs from its folder: `cd classic`, `npm install`, `npm run dev`. Its AI chat needs a server and is not part of the 3D site.
+**The previous site** is served at `/classic`, for anyone who picks "Skip 3D" and for browsers that can't draw this one. It also runs on its own: `cd classic`, `npm install`, `npm run dev`. `npm ci --prefix classic` then `npm run build:all` builds both sites, as Vercel does. After changing its chat or a post, run `npm run chat`; the chat needs `NVIDIA_API_KEY` and `NVIDIA_MODEL` on the server.

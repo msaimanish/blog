@@ -82,7 +82,7 @@ export default function Home() {
                 <Contours index={index} />
                 <div className="project-heading">
                   <div className="project-object" aria-hidden="true">
-                    <Image className="project-symbol" src={`/studies/${project.artwork}.webp`} alt="" width={104} height={104} unoptimized />
+                    <Image className="project-symbol" src={`${process.env.NEXT_PUBLIC_BASE ?? ''}/studies/${project.artwork}.webp`} alt="" width={104} height={104} unoptimized />
                     <canvas data-model={project.artwork} />
                   </div>
                   <div>

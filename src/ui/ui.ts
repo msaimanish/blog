@@ -68,7 +68,7 @@ export class UI {
 
   /** New surroundings: title, rail and portal names. */
   world(w: World) {
-    document.body.style.setProperty('--veil', w.veil);
+    document.body.style.setProperty('--veil', w.veil); document.body.dataset.place = w.name;
     this.where(w, 0); if (w.name in MAP) seen.add(w.name);
     document.title = w.name === 'cortex' ? 'Manish' : `${w.title} | Manish`;
     this.rail.innerHTML = w.stops.length > 1 ? w.stops.map((s, i) => `<li><button data-stop="${i}"><span>${s.label}</span></button></li>`).join('') : '';

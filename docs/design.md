@@ -38,7 +38,7 @@ The 3D site at msaimanish.tech. It began as a playground beside the previous sit
 
 **The frozen lake.** Home stands on black ice (`objects/frost.ts`): mountains, crystals lit from their roots, snow, northern lights that stand behind the peaks and dim behind the greeting, and a true reflection. Cracks and frost are drawn once into a texture while loading, so the ice costs a few lookups. A shock to the brain runs out through the cracks in red. Three blocks of ice each hold a project; a click shatters one and flies to it in Work, and it freezes over again.
 
-**Type.** Unbounded for names and headlines, Onest for everything read at length, DM Mono for code. Unbounded is wide, so it is set about a fifth smaller than a usual headline face, at one weight. The solid letters come from the same font: `python3 tools/letters.py` bakes them again after a change.
+**Type.** Google Sans Flex in its rounded cut for names and headlines, Google Sans for everything read at length, Google Sans Code for code. The rounded cut is made from the full font by `python3 tools/letters.py`, which also bakes the solid letters from it, so the name in 3D and the headlines are the same face.
 
 **Moving.** Nothing takes much over a second, and nothing has to finish before the next move (`Engine.free`): a page answers scrolling and shows its words while the arrival is still settling. The way to a portal follows the portal itself, so it grows where it shows and only comes to the middle as it fills the view (`approach`). Scrolling back from the first stop is the same trip in reverse, out through that page's own portal (`pull`, `rise`). One swipe is one stop, counted from where the finger came down.
 
@@ -56,4 +56,8 @@ The 3D site at msaimanish.tech. It began as a playground beside the previous sit
 - Nothing here writes to the blog repo.
 - Nothing loads from other servers. The letters used in 3D (the name and the seven page titles) are baked into `content/letters.json`, because three's font loader fetches a script from a CDN.
 
-**Not included:** the AI chat (it needs the blog's server and key), and deployment.
+**Without 3D**
+- "Skip 3D" is on the opening, at Home and, on larger screens, in the bar of every page. It opens the classic site at `/classic`, on the matching page. "3D version" leads back.
+- The classic site opens by itself where 3D can't: no WebGL 2, drawing by the processor alone, files that don't arrive, a failed start, or nothing after twenty seconds. The check is a small plain script at the top of `index.html`, so it works even when nothing else does. Search engines are never redirected.
+- `tools/classic.mjs` builds `classic/` as plain files into `dist/classic`. Its chat runs as the one server function, `api/chat.mjs`, packed by `npm run chat` from `classic/app/api/chat/route.ts`; a test fails if it is out of date.
+- Seen through its portal, a world must have something in it from every side of the ring. Toolkit gathers its clusters behind the glass and spreads them on arrival.

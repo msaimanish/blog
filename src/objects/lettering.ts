@@ -151,7 +151,7 @@ export function relief(url: string, size: number, side: number) {
 /** Text that always faces the reader. */
 export function label(text: string, size: number, color = '#dcd8ea', weight = 600) {
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d')!, px = 64;
-  const face = `${weight} ${px}px "Onest Variable", sans-serif`;
+  const face = `${weight} ${px}px "Google Sans Variable", sans-serif`;
   const s = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false })), m = s.material;
   const draw = () => {
     ctx.font = face; const w = Math.ceil(ctx.measureText(text).width) + 24;

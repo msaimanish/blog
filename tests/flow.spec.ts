@@ -46,7 +46,7 @@ test('a page answers scrolling before the arrival has finished', async ({ page }
 test('the site is set in its own typefaces, in the page and in 3D', async ({ page }) => {
   await open(page, '#/work'); await page.waitForTimeout(800);
   const r = await page.evaluate(() => ({ h: getComputedStyle(document.querySelector('#panel h2')!).fontFamily, p: getComputedStyle(document.body).fontFamily, ready: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')) }));
-  expect(r.h).toMatch(/^"?Unbounded/); expect(r.p).toMatch(/^"?Onest/); expect(r.ready).toEqual(expect.arrayContaining(['Unbounded Variable', 'Onest Variable']));
+  expect(r.h).toMatch(/^"?Google Sans Flex Rounded/); expect(r.p).toMatch(/^"?Google Sans Variable/); expect(r.ready).toEqual(expect.arrayContaining(['Google Sans Flex Rounded', 'Google Sans Variable']));
 });
 
 test('the last place asked for in mid-flight is the one that opens, and only once', async ({ page }) => {

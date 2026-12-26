@@ -94,13 +94,6 @@ test('reduced motion fades between worlds', async ({ page }) => {
   await jump(page, 'about');
   await expect.poll(async () => (await state(page)).world, { timeout: 2500 }).toBe('about');
 });
-test('without WebGL there is still a site', async ({ page }) => {
-  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return /webgl/.test(kind) ? null : (get as (...a: unknown[]) => unknown).call(this, kind, ...rest); } as typeof get; });
-  await page.goto('/');
-  await page.click('#fallback');
-  await expect(page.locator('#text')).toContainText('GHOSTNET');
-  await expect(page.locator('#text-contact')).toBeAttached();
-});
 for (const [width, height] of [[1440, 900], [1024, 600], [920, 700]]) test(`words fit at ${width}x${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   await open(page);
@@ -121,8 +114,8 @@ test('the opening invites people in, and leaves the introduction to the home pag
   await page.goto('/');
   await page.waitForSelector('body[data-state=ready]', { timeout: 30_000 });
   const gate = page.locator('#gate'); await expect(gate.locator('.line')).toHaveText(/^\s*Step\s+inside\.\s*$/);
-  // Two words and two buttons, nothing more to read.
-  expect((await gate.innerText()).trim().split(/\s+/).length).toBeLessThanOrEqual(6);
+  // Two words, two buttons and the way out of 3D, nothing more to read.
+  expect((await gate.innerText()).trim().split(/\s+/).length).toBeLessThanOrEqual(8);
   await expect(gate).not.toContainText('Manish'); await expect(gate).not.toContainText('Hello');
   expect((await state(page)).world).toBe('threshold');
   await expect.poll(() => page.evaluate(() => (window as any).playground.engine.world.door.open)).toBeGreaterThan(.95);

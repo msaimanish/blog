@@ -128,3 +128,7 @@ html .site-controls .nav-glass .nav-link.active { color: var(--nav-selected-text
 @media (prefers-reduced-motion: reduce) {
   .site-controls .nav-wrap *, .site-controls .theme-toggle { transition: none !important; }
 }
+
+/* The way back to the 3D site */
+.to-3d { position: fixed; z-index: 30; left: max(20px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+@media (max-width: 760px) { .to-3d { position: relative; left: auto; top: auto; display: block; width: max-content; margin: 0 auto 28px; } }
