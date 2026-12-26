@@ -13,5 +13,7 @@ const tidy = dir => { for (const f of readdirSync(dir, { withFileTypes: true }))
   if (!f.name.endsWith('.html') || f.name === 'index.html' || f.name === '404.html') continue;
   const page = join(dir, f.name.slice(0, -5)); mkdirSync(page, { recursive: true }); renameSync(join(dir, f.name), join(page, 'index.html'));
 } };
-tidy(out); rmSync(to, { recursive: true, force: true }); cpSync(out, to, { recursive: true }); rmSync(out, { recursive: true, force: true });
+tidy(out); rmSync(to, { recursive: true, force: true }); cpSync(out, to, { recursive: true });
+// Its pages fetch the home page's data from beside the folder, not inside it.
+cpSync(join(out, 'index.txt'), `${to}.txt`); rmSync(out, { recursive: true, force: true });
 console.log('classic site ready in dist/classic');

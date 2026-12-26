@@ -41,6 +41,7 @@ test('the classic site is whole: every page, picture and link', async ({ page })
   await page.getByRole('link', { name: 'Blog', exact: true }).click(); await expect(page).toHaveURL(/\/classic\/blog$/); await page.locator('a[href*="how-i-built-ghostnet"]').first().click();
   await expect(page.locator('.article-title')).toContainText('GHOSTNET'); await page.getByRole('link', { name: 'Contact', exact: true }).click(); await expect(page).toHaveURL(/\/classic\/contact$/);
   expect(missing).toEqual([]);
+  expect(await (await page.request.get('/classic.txt')).text(), 'the data its links to Home load').not.toContain('<!doctype html');
 });
 test('the chat of the classic site is packed from its latest source, and answers', async () => {
   const { pack } = await import('../tools/chat.mjs' as string), made = readFileSync('api/chat.mjs', 'utf8');
